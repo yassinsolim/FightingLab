@@ -220,7 +220,8 @@ function RenderBuffer.sampleAt(buffer: Buffer, index: number, t: number): Render
 	local last=entries[n]
 	if t>=last.time then
 		local f=last.fighters[index]; local prev=entries[n-1].fighters[index]; local dt=math.min(t-last.time,buffer.period); local span=last.time-entries[n-1].time
-		if dt>0 and span>0 and RenderBuffer.canExtrapolate(last,f) and (f.pos-prev.pos).Magnitude<RenderBuffer.TeleportDistance then local velocity=(f.pos-prev.pos)/span; return from(f,f.pos+velocity*dt,f.facing,f.moveFrame,f.walkPhase+(f.walkPhase-prev.walkPhase)/span*dt,dt) end
+		-- walkPhase wraps at 2 pi: across a wrap it holds instead of running backwards through the whole cycle.
+		if dt>0 and span>0 and RenderBuffer.canExtrapolate(last,f) and (f.pos-prev.pos).Magnitude<RenderBuffer.TeleportDistance then local velocity=(f.pos-prev.pos)/span; return from(f,f.pos+velocity*dt,f.facing,f.moveFrame,f.walkPhase+math.max(f.walkPhase-prev.walkPhase,0)/span*dt,dt) end
 		return from(f,f.pos,f.facing,f.moveFrame,f.walkPhase,0)
 	end
 	for i=n-1,1,-1 do
