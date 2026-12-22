@@ -5,12 +5,14 @@ Usage:
 
 Each file in a DIR is named "<Full.Roblox.Path>.luau" (e.g. ReplicatedStorage.FightingLab.Client.FrontEnd.luau).
 Existing scripts get their <ProtectedString name="Source"> replaced. Missing scripts are created under their parent
-path as ModuleScript, or Script / LocalScript when the file name ends in ".server.luau" / ".client.luau".
+path as ModuleScript, or Script / LocalScript when the file name ends in ".server.luau" / ".client.luau" or DIR's
+_classes.json (written by extract_sources.py, which exports without those endings) says so.
 Later --src directories win when two directories contain the same path. The output is re-scanned and every applied
 Source is verified byte-for-byte.
 """
 import argparse
 import html
+import json
 import os
 import re
 import sys
@@ -125,10 +127,15 @@ def new_item(cls, name, source, depth):
 def load_sources(dirs):
     wanted = {}
     for d in dirs:
+        classes, classes_file = {}, os.path.join(d, "_classes.json")
+        if os.path.exists(classes_file):
+            with open(classes_file, encoding="utf-8") as fh:
+                classes = json.load(fh)
         for fn in sorted(os.listdir(d)):
             if not fn.endswith(".luau"):
                 continue
-            base, cls = fn[:-5], "ModuleScript"
+            base = fn[:-5]
+            cls = classes.get(base, "ModuleScript")
             if base.endswith(".server"):
                 base, cls = base[:-7], "Script"
             elif base.endswith(".client"):
