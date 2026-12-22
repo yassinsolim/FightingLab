@@ -120,6 +120,16 @@ return function(t)
 		expect.truthy(air.sparks < grounded.sparks)
 	end)
 
+	test("camera KO shot finds the winner in Free Training, which has no winner slot", function()
+		local function winner(slot: number, a: string, b: string): number?
+			return CameraDirector._winner({ winner = slot, fighters = { { state = a }, { state = b } } } :: any)
+		end
+		local check: any = expect
+		check.equal(winner(0, "Idle", "KO"), 1)
+		check.equal(winner(0, "KO", "Idle"), 2)
+		check.equal(winner(2, "Idle", "KO"), 2)
+	end)
+
 	test("effect pool stays bounded under burst load", function()
 		expect.equal(EffectsController._poolSize(), 32)
 		local seen = {}
