@@ -59,7 +59,7 @@ local function pierDressing(model: Model, def: Layout.ArenaDef, rng: Random)
 		local p = def.origin + d * (R - 0.8)
 		local foot = Vector3.new(p.X, base, p.Z)
 		Kit.block(dock, CFrame.new(foot + Vector3.new(0, 1.3, 0)), Vector3.new(0.4, 2.6, 0.4), M.Wood, C.piling, { Name = "RingPost" })
-		Kit.cylinder(dock, CFrame.lookAt(foot + Vector3.new(0, 2.1, 0), foot + Vector3.new(0, 2.1, 0) + def.inward) * CFrame.Angles(0, math.rad(90), 0), 0.3, 1.8, M.SmoothPlastic, C.orange, { Name = "LifeRing", CanCollide = false })
+		Kit.cylinder(dock, CFrame.lookAt(foot + Vector3.new(0, 2.1, 0), foot + Vector3.new(0, 2.1, 0) + def.inward) * CFrame.new(0, 0, -0.35) * CFrame.Angles(math.rad(90), 0, 0), 0.3, 1.8, M.SmoothPlastic, C.orange, { Name = "LifeRing", CanCollide = false })
 	end
 	-- crates at the back of the apron rim, clear of the flat fight floor
 	for _, a in { 148, -150 } do
