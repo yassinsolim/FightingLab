@@ -711,8 +711,8 @@ function LobbyUI.mount(env: Env): Controller
 		-- Round 7 training tools: combo trials, the input display and the frame advantage readout.
 		P.trials = row("Trials", {}, "COMBO TRIALS", function() if tools then tools.openTrials() end end)
 		local _, toolChips = chipRow("Tools", {}, "SHOW", {
-			{ id = "inputs", name = "ToolInputs", text = "INPUTS", glyphs = {}, onClick = function() if tools then tools.setInputs(not tools.inputsOn()); apply() end end },
-			{ id = "frames", name = "ToolFrames", text = "FRAME DATA", glyphs = {}, onClick = function() if tools then tools.setFrames(not tools.framesOn()); apply() end end },
+			{ id = "inputs", name = "ToolInputs", text = "INPUTS", glyphs = {}, onClick = function() if tools then tools.setInputs(not tools.inputsOn()); controller.refresh() end end },
+			{ id = "frames", name = "ToolFrames", text = "FRAME DATA", glyphs = {}, onClick = function() if tools then tools.setFrames(not tools.framesOn()); controller.refresh() end end },
 		}, T.gold)
 		P.tools = toolChips
 		-- Panel tools (not practice key bindings): fight guide key, the lesson, the menu.
@@ -1683,7 +1683,7 @@ function LobbyUI.mount(env: Env): Controller
 		if fighterNav then fighterNav.sub.Text = if view.canChooseFighter then NAV.Fighters[2] else "Fighter changes: lobby only" end
 	end
 
-	local function showPage(id: string)
+	local function showPage(id: string, opening: boolean)
 		local m = buildMenu()
 		local previous = S.menuPage
 		S.menuPage = id
@@ -1696,7 +1696,8 @@ function LobbyUI.mount(env: Env): Controller
 		if not m.pages[id] and pageBuilders[id] then m.pages[id] = pageBuilders[id](m.content) end
 		for pid, page in m.pages do page.frame.Visible = pid == id end
 		local page = m.pages[id]
-		if page and previous ~= id then
+		-- show() (not refresh()) on every opening: it puts the page on the player's current fighter.
+		if page and (opening or previous ~= id) then
 			page.show()
 			if live then
 				page.frame.Position = UDim2.fromOffset(18, 0)
@@ -2477,9 +2478,13 @@ function LobbyUI.mount(env: Env): Controller
 	end
 
 	local function onRejected(payload: any)
+		local p = if typeof(payload) == "table" then payload else {}
+		-- A refused PLAY request must not open its lesson or trials at a later practice.
+		if p.request == "QuickPlay" then
+			S.pendingLesson, S.pendingTrials, S.flowWait = false, false, nil
+		end
 		-- The PLAY flow shows its own refusals (a busy map: the next free one is offered right there).
 		if flow.onRejected(payload) then controller.refresh(); return end
-		local p = if typeof(payload) == "table" then payload else {}
 		local request = str(p.request, "")
 		local reason = str(p.reason, "")
 		if request == "RequestCpu" then S.cpuPendingUntil = 0 end
@@ -2739,7 +2744,7 @@ function LobbyUI.mount(env: Env): Controller
 			if live and not wasOpen then UIHelpers.holdPlayerList(true) end
 			if not wasOpen then menuFocus = "nav" end
 			apply()
-			showPage(id)
+			showPage(id, not wasOpen)
 			if not wasOpen then
 				if live then
 					m.body.Position = UDim2.fromOffset(-30, 0)
@@ -2754,7 +2759,7 @@ function LobbyUI.mount(env: Env): Controller
 		closeMenu = function()
 			if not S.menuOpen then return end
 			S.menuOpen = false
-			if live then UIHelpers.holdPlayerList(false, view.mode ~= "Practice") end
+			if live then UIHelpers.holdPlayerList(false) end
 			if Mn then Mn.gui.Enabled = false end
 			apply()
 		end,
@@ -2796,6 +2801,7 @@ function LobbyUI.mount(env: Env): Controller
 				S.practiceDifficulty = payload.difficulty
 			end
 			S.pendingLesson = mode == "Training" and o.lesson == true
+			S.pendingTrials = false
 			sound("MenuSelect")
 			local s = session()
 			if s and typeof(s.startPractice) == "function" then
