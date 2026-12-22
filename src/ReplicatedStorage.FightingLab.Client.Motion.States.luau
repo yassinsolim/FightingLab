@@ -566,6 +566,13 @@ function States.request(view: any, frame: any?, slot: number, characterId: strin
 	-- own hands (pushed back, dropped to the body, flung open) must read.
 	local reactArms = styleAdjust(st, scale, legLength, st.w * 0.3, ctx.clock, "stance")
 	local crouchReactArms = styleAdjust(st, scale, legLength, st.w * 0.3, ctx.clock, "crouch")
+	-- The sim keeps every state, move, stun and crush as they were when the round ended: once the final hit was held, the
+	-- result poses replace all of them. Only a body on the floor stays there.
+	local over = frame ~= nil and (frame.phase == "MatchOver" or frame.phase == "RoundOver")
+	if over and ctx.settling and view.state ~= "KO" and view.state ~= "Landing" and view.state ~= "Knockdown" then
+		if frame.winner == slot then return { key = "Victory", clip = States.CLIPS.Victory, timeMode = "elapsed", keyframe = States.victory(characterId, scale), fade = 0.3 } end
+		if frame.winner ~= 0 then return { key = "Defeat", clip = States.CLIPS.Defeat, timeMode = "elapsed", keyframe = States.defeat(scale), fade = 0.3, styled = false } end
+	end
 	-- A signature stance's own clips already show its crush (Kael's Pocket ducks, Lumi's Aerial is in the air).
 	if view.state == "Stance" then
 		local sreq = States.stanceRequest(view, characterId, scale, now, (ctx.clock - ctx.keyStarted) * 60)
@@ -668,6 +675,10 @@ function States.request(view: any, frame: any?, slot: number, characterId: strin
 		local elapsed = if type(view.stun) == "number" then math.clamp(total - stun, 0, total) else elapsedFrames
 		local fallFrames = States.fallFrames(config)
 		local lead = math.min(States.GETUP_LEAD, total * 0.3)
+		local rising = elapsed >= total - lead
+		-- A round that ends during the fall freezes its frame: the display clock (one for all the poses on the floor)
+		-- finishes the fall and the turn onto the back, and the body stays down.
+		if over then elapsed = math.max(elapsed, math.min(elapsedFrames, total - lead)) end
 		local getupFrames = if type(config.GetupFrames) == "number" then config.GetupFrames else 26
 		-- The last frames on the floor already start a standing getup (the fighter is invulnerable and cannot act), so
 		-- the short Getup state shows a believable rise instead of a jump to the feet.
@@ -675,7 +686,7 @@ function States.request(view: any, frame: any?, slot: number, characterId: strin
 		-- Face down with the head away: rolled over onto the back from TURN_START + TURN_FRAMES on.
 		local turned = airProne and elapsed >= States.TURN_START + States.TURN_FRAMES
 		local lying = if airProne then "FaceUp" else knockdown
-		if (kind == nil or kind == "Stand") and elapsed >= total - lead then
+		if (kind == nil or kind == "Stand") and rising then
 			return { key = "Getup:" .. lying .. ":Stand" .. (if airProne then ":Air" else ""),
 				clip = if lying == "FaceDown" then States.CLIPS.GetupFaceDown else States.CLIPS.GetupFaceUp,
 				timeMode = "progress", progress = (elapsed - (total - lead)) / (lead + getupFrames),
@@ -683,14 +694,14 @@ function States.request(view: any, frame: any?, slot: number, characterId: strin
 		end
 		if airProne and elapsed >= States.TURN_START then
 			if not turned then
-				return { key = "Down:FaceDown:Turn:Air", clip = States.CLIPS.ProneTurnOver, timeMode = "progress",
+				return { key = "Down:FaceDown:Turn:Air", timeKey = "Down", clip = States.CLIPS.ProneTurnOver, timeMode = "progress",
 					progress = (elapsed - States.TURN_START) / States.TURN_FRAMES, keyframe = States.knockdown(math.max(elapsed, 20), scale, "FaceUp"),
 					fade = 0.05, styled = false, ground = 1 }
 			end
-			return { key = "Down:FaceUp:Turned:Air", clip = States.CLIPS.KnockdownFaceUp, timeMode = "progress", progress = 1,
+			return { key = "Down:FaceUp:Turned:Air", timeKey = "Down", clip = States.CLIPS.KnockdownFaceUp, timeMode = "progress", progress = 1,
 				keyframe = States.knockdown(math.max(elapsed, 20), scale, "FaceUp"), fade = 0.05, styled = false, ground = 1, settle = true }
 		end
-		return { key = "Down:" .. knockdown .. (if fromAirKey then ":Air" else ""), clip = if knockdown == "FaceDown" then (if fromAirKey then States.CLIPS.KnockdownFaceDownAir else States.CLIPS.KnockdownFaceDown) else States.CLIPS.KnockdownFaceUp,
+		return { key = "Down:" .. knockdown .. (if fromAirKey then ":Air" else ""), timeKey = "Down", clip = if knockdown == "FaceDown" then (if fromAirKey then States.CLIPS.KnockdownFaceDownAir else States.CLIPS.KnockdownFaceDown) else States.CLIPS.KnockdownFaceUp,
 			timeMode = "impact", frames = elapsed, impactFrames = fallFrames, fromContact = fromAirKey,
 			keyframe = States.knockdown(math.max(elapsed, 20), scale, knockdown), fade = if fromAirKey then 0.08 else 0.05, styled = false, ground = 1, settle = true }
 	end
@@ -727,13 +738,8 @@ function States.request(view: any, frame: any?, slot: number, characterId: strin
 		return { key = "KO:" .. knockdown, clip = if knockdown == "FaceDown" then States.CLIPS.KOFaceDown else States.CLIPS.KOFaceUp, timeMode = "elapsed",
 			keyframe = States.ko(scale, knockdown), fade = 0.06, styled = false, ground = 1, settle = true }
 	end
-	if frame then
-		if (frame.phase == "MatchOver" or frame.phase == "RoundOver") and ctx.settling then
-			if frame.winner == slot then return { key = "Victory", clip = States.CLIPS.Victory, timeMode = "elapsed", keyframe = States.victory(characterId, scale), fade = 0.3 } end
-			if frame.winner ~= 0 then return { key = "Defeat", clip = States.CLIPS.Defeat, timeMode = "elapsed", keyframe = States.defeat(scale), fade = 0.3, styled = false } end
-		elseif frame.phase == "Ready" then
-			return { key = "Intro", clip = States.CLIPS.Intro, timeMode = "elapsed", keyframe = States.ready(characterId, scale), fade = 0.2 }
-		end
+	if frame and frame.phase == "Ready" then
+		return { key = "Intro", clip = States.CLIPS.Intro, timeMode = "elapsed", keyframe = States.ready(characterId, scale), fade = 0.2 }
 	end
 	if state == "Crouch" or crouchGuard then
 		local frames = if type(view.crouchFrames) == "number" then view.crouchFrames else elapsedFrames

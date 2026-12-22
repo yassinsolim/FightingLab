@@ -104,6 +104,8 @@ return function(t)
 		expect.equal(Controls.formatMoveInput("LP, RP"), "U, I")
 		expect.equal(Controls.formatMoveInput("df+RP"), "S+D+I")
 		expect.equal(Controls.formatMoveInput("dash+RP"), "D D+I")
+		expect.equal(Controls.formatMoveInput("f,f+2"), "D D+I", "f,f is one dash, not two inputs")
+		expect.equal(Controls.formatMoveInput("1,2"), "U, I", "other commas still separate inputs")
 		expect.equal(Controls.formatMoveInput("f+LP+LK"), "D+U+J")
 		expect.equal(Controls.formatMoveInput("df+RP", "gamepad"), "↘+Y")
 		expect.equal(Controls.formatMoveInput("ss+RK"), "W/S+K")
@@ -123,6 +125,17 @@ return function(t)
 				expect.equal(Controls.notationOf(def.input), def.notation, id .. "." .. key .. " notation")
 			end
 		end
+	end)
+
+	test("a stick direction ends when the stick leaves its side, and holds between press and release", function()
+		local press = Controls.stickThreshold
+		expect.equal(Controls.stickAxis(0, 0.45, press), 0, "not pressed yet")
+		expect.equal(Controls.stickAxis(0, 0.6, press), 1, "pressed")
+		expect.equal(Controls.stickAxis(1, 0.4, press), 1, "still held above the release point")
+		expect.equal(Controls.stickAxis(1, 0.2, press), 0, "released")
+		expect.equal(Controls.stickAxis(1, -0.4, press), 0, "crossed to the other side: forward is no longer held")
+		expect.equal(Controls.stickAxis(-1, 0.45, press), 0, "crossed to the other side: back is no longer held")
+		expect.equal(Controls.stickAxis(1, -0.6, press), -1, "pressed on the other side")
 	end)
 
 	test("round 5 lobby keys: PLAY, FIGHTERS and sprint on both devices, one job each, shown in the lobby legend", function()

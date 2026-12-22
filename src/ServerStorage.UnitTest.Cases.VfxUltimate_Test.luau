@@ -109,6 +109,28 @@ return function(t)
 		pcall(EffectsController.clear)
 	end)
 
+	test("fight music plays on through the rounds and only changes track for another one", function()
+		local SoundService = game:GetService("SoundService")
+		local function playing(name: string): { Sound }
+			local found = {}
+			for _, s in SoundService:GetChildren() do
+				if s:IsA("Sound") and s.Name == name then table.insert(found, s) end
+			end
+			return found
+		end
+		AudioController.init({ gui = Instance.new("ScreenGui") })
+		AudioController.playMusic(nil)
+		local before = #playing("MusicBattle")
+		AudioController.onPhase("MatchOver", "Ready")
+		expect.equal(#playing("MusicBattle"), before + 1, "the match starts the fight music")
+		AudioController.onPhase("RoundOver", "Ready")
+		expect.equal(#playing("MusicBattle"), before + 1, "the next round does not start it again")
+		local menuBefore = #playing("MusicMenu")
+		AudioController.onPhase("Fight", "MatchOver")
+		expect.equal(#playing("MusicMenu"), menuBefore + 1, "the result screen changes the track")
+		AudioController.playMusic(nil)
+	end)
+
 	test("the Surge aura follows the surge flag", function()
 		expect.truthy(type(EffectsController.surgeColor) == "function", "surge colour per fighter")
 		for _, id in FIGHTERS do

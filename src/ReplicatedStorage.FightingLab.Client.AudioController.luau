@@ -14,6 +14,7 @@ local ctx: Ctx? = nil
 local audioFolder: Folder? = nil
 local groups: { [string]: SoundGroup } = {}
 local music: Sound? = nil
+local musicName: string? = nil
 local previousStates: { [number]: string } = {}
 local impactTrackers: { [number]: any } = {}
 local lastPlayedAt: { [string]: number } = {}
@@ -138,7 +139,9 @@ function M.play(name: string, at: Vector3?, lift: number?)
 	s:Play()
 end
 
+-- Fades to a looped track (nil = silence). The track already playing keeps playing: every round asks for the fight music.
 function M.playMusic(name: string?)
+	if name == musicName then return end
 	local nextSound: Sound? = nil
 	if name then
 		local template = soundTemplate(name)
@@ -150,8 +153,8 @@ function M.playMusic(name: string?)
 		nextSound:Play()
 		TweenService:Create(nextSound, TweenInfo.new(0.65), { Volume = template.Volume }):Play()
 	end
+	musicName = name
 	local old = music
-	music = nextSound
 	if old then
 		local tween = TweenService:Create(old, TweenInfo.new(0.52), { Volume = 0 })
 		tween:Play()
