@@ -15,7 +15,11 @@ foreach ($p in $prefixes) { $py += @('--prefix', $p) }
 python @py
 if ($LASTEXITCODE -ne 0) { throw 'extract_sources.py failed' }
 
-Get-ChildItem $src -Filter *.luau | Remove-Item
+# Only files the export covers are replaced: a new script elsewhere (apply-sources.ps1 accepts any path) stays.
+Get-ChildItem $src -Filter *.luau | Where-Object {
+    $name = $_.BaseName
+    $prefixes | Where-Object { $name -eq $_ -or $name.StartsWith("$_.") }
+} | Remove-Item
 Copy-Item (Join-Path $tmp '*') $src -Force
 Remove-Item $tmp -Recurse -Force
 

@@ -129,7 +129,8 @@ function Leaderboard.render(board: Board, entries: { Entry }, totalPlayers: numb
 			row.streak.TextColor3 = if e.streak >= 3 then T.warm elseif e.streak > 0 then T.gold else T.dim
 		end
 	end
-	board.empty.Visible = not anyWins
+	-- The message sits in the middle of the list (row 4 on): only while no row is there.
+	board.empty.Visible = not anyWins and #sorted <= 3
 	local n = totalPlayers or #entries
 	board.count.Text = tostring(n) .. (if n == 1 then " DUELIST ONLINE" else " DUELISTS ONLINE")
 end
