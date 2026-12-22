@@ -1100,6 +1100,16 @@ local function throwBreakMatches(press: string?, breakButton: string): boolean
 end
 Sim.throwBreakMatches = throwBreakMatches
 
+-- Breaks fighter `i`'s running throw: both stay locked for Config.ThrowBreakFrames, then return to neutral.
+local function breakThrow(m: Match, i: number, events: { Event })
+	local f=m.fighters[i]; local target=m.fighters[3-i]
+	local info=f.throwInfo :: ThrowInfo; local tInfo=target.throwInfo :: ThrowInfo
+	table.insert(events, throwEvent("ThrowBreak", i, 3-i, info.move, moveDef(f, info.move), m.frame, (f.pos + target.pos) / 2 + Vector3.new(0, 2.6, 0), 0))
+	info.broken = true; info.breakFrame = info.frame
+	tInfo.broken = true; tInfo.breakFrame = info.frame
+	m.hitstop = math.max(m.hitstop, Config.Hitstop.Throw)
+end
+
 local function processThrows(m: Match, events: { Event })
 	for i, f in m.fighters do
 		local info = f.throwInfo
@@ -1114,10 +1124,7 @@ local function processThrows(m: Match, events: { Event })
 				-- Broken grab: both fighters stay locked while they shove apart, then return to neutral together.
 				if info.frame >= (info.breakFrame or info.frame) + Config.ThrowBreakFrames then endThrow(f, target, true) end
 			elseif tInfo and tInfo.breakTried and info.frame <= info.breakWindow and throwBreakMatches(tInfo.breakPress, info.breakButton) then
-				table.insert(events, throwEvent("ThrowBreak", i, targetIndex, info.move, def, m.frame, (f.pos + target.pos) / 2 + Vector3.new(0, 2.6, 0), 0))
-				info.broken = true; info.breakFrame = info.frame
-				tInfo.broken = true; tInfo.breakFrame = info.frame
-				m.hitstop = math.max(m.hitstop, Config.Hitstop.Throw)
+				breakThrow(m, i, events)
 			elseif not info.impactDone and info.frame >= info.impactFrame then
 				info.impactDone = true
 				local damage = def.damage
@@ -1233,28 +1240,49 @@ local function processUltimates(m: Match, events: { Event })
 	end
 end
 
+-- One move that is active this frame, with its reach and frame from before any hit of this frame changed the fighters.
+type ActiveHit = { index: number, name: string, def: Roster.MoveDef, frame: number, inReach: boolean, along: number, side: number, traded: boolean }
+
+-- Order in which moves that connect on the same frame are settled: an Ultimate's cinematic takes over, a strike beats a throw.
+local function clashRank(def: Roster.MoveDef): number
+	return if def.cinematic then 1 elseif def.height == "Throw" then 3 else 2
+end
+
+-- The result never depends on the slot: strikes that connect on the same frame trade (both land, a double K.O. when both
+-- are lethal) and two throws break each other. (Two Ultimates: slot 1's plays, only one cinematic can run.)
 local function hits(m: Match, events: { Event })
-	local active: { { index: number, name: string } }={}
+	local active: { ActiveHit }={}
 	for i,f in m.fighters do
-		if f.health>0 and f.state=="Active" and not f.hasHit and f.move and not moveDef(f, f.move).noHit then table.insert(active,{index=i,name=f.move}) end
+		if f.health>0 and f.state=="Active" and not f.hasHit and f.move then
+			local def=moveDef(f, f.move); local t=m.fighters[3-i]
+			if def.noHit then continue end
+			local inReach, along, side = Sim.reach(f,t,f.move)
+			if not inReach and Sim.stringReach(f, t, def, along, side) then inReach = true end
+			table.insert(active,{index=i,name=f.move,def=def,frame=f.moveFrame,inReach=inReach,along=along,side=side,traded=false})
+		end
 	end
-	for _,entry in active do
-		local i=entry.index; local a=m.fighters[i]; local t=m.fighters[3-i]; local def=moveDef(a, entry.name)
-		-- An earlier entry of this frame may already have changed this attacker (an Ultimate cinematic, a catch, a parry).
-		if a.state ~= "Active" or a.move ~= entry.name or a.hasHit then continue end
+	if #active==2 and clashRank(active[2].def)<clashRank(active[1].def) then active[1], active[2] = active[2], active[1] end
+	for k,entry in active do
+		local i=entry.index; local a=m.fighters[i]; local t=m.fighters[3-i]; local def=entry.def
+		-- The other move of this frame may already have changed this attacker (an Ultimate cinematic, a catch, a parry, a hit
+		-- that is not a trade).
+		if not entry.traded and (a.state ~= "Active" or a.move ~= entry.name or a.hasHit) then continue end
+		local other: ActiveHit? = active[3-k]
 		local air=t.state=="Airborne"
 		local eligible=t.state~="KO" and t.state~="Landing" and t.state~="Getup" and t.state~="Throw" and t.state~="Ultimate" and not (t.state=="Airborne" and t.airLocked)
 		if def.height=="Throw" then
-			if eligible and not air and not t.crouched and t.state~="Hitstun" and t.state~="Blockstun" and Sim.reach(a,t,entry.name) then startThrow(m, i, entry.name, def, events) end
+			if eligible and not air and not t.crouched and t.state~="Hitstun" and t.state~="Blockstun" and entry.inReach then
+				local clash = k==1 and other ~= nil and other.inReach and not a.crouched
+				startThrow(m, i, entry.name, def, events)
+				if clash then breakThrow(m, i, events) end
+			end
 			continue
 		end
 		if def.height=="High" and t.crouched and not air then eligible=false end
 		if air and (def.height=="Low" or t.pos.Y>Config.AirHitCeiling) then eligible=false end
 		if not eligible then continue end
-		local inReach, along, side = Sim.reach(a,t,entry.name)
-		if not inReach and Sim.stringReach(a, t, def, along, side) then inReach = true end
-		if not inReach then
-			if t.state == "Sidestep" and along > 0 and along <= def.range + 0.6 and side > def.width then a.evaded = true end
+		if not entry.inReach then
+			if t.state == "Sidestep" and entry.along > 0 and entry.along <= def.range + 0.6 and entry.side > def.width then a.evaded = true end
 			continue
 		end
 		local isUltimate = def.cinematic ~= nil
@@ -1329,7 +1357,7 @@ local function hits(m: Match, events: { Event })
 			end
 			if a.surge and not a.surgeFree then damage = math.max(1, math.floor(damage*Config.SurgeDamageMultiplier+0.5)) end
 		end
-		local remaining=total(def)-a.moveFrame
+		local remaining=total(def)-entry.frame
 		t.health=math.clamp(t.health-damage,0,t.maxHealth); t.lastDefendedMove=entry.name
 		local onHit: number | string = if counter and def.onCounter ~= nil then def.onCounter :: any else def.onHit
 		local kind="Hit"; local advantage=0; local launched=false; local knockdown=false; local tumbleNow=false
@@ -1340,6 +1368,7 @@ local function hits(m: Match, events: { Event })
 		elseif armored then
 			t.armorUsed=true; kind="Armor"; advantage=0; rememberHit(t, "Armor", def, entry.name, m.frame, false)
 		else
+			if other and k==1 and other.inReach and clashRank(other.def)==2 then other.traded=true end
 			t.move=nil; t.moveFrame=0; t.input.attack=nil; t.chainMove=nil; clearMovement(t); t.chain=if continuing then t.chain+1 else 1; a.combo=t.chain; t.crouched=false; t.guard=nil
 			if air then
 				t.airHits += 1
@@ -1387,6 +1416,15 @@ local function hits(m: Match, events: { Event })
 		if not armored then t.pos+=a.facing*(if blocked then def.push*0.35 elseif air then def.push*0.45 else def.push*0.75); clamp(t) end
 		m.hitstop=math.max(m.hitstop,hitstopFor(kind,def,counter))
 		table.insert(events,{kind=kind,attacker=i,target=3-i,move=entry.name,damage=damage,advantage=if airHit or knockdown then 0 else advantage,frame=m.frame,point=(a.pos+t.pos)/2+Vector3.new(0,if def.height=="Low" then 1.2 else 3.5,0),combo=if blocked or armored then 0 else t.chain,air=airHit,counter=if counter then true else nil,launch=if launched then true else nil,knockdown=if knockdown then true else nil,tier=def.tier,archetype=def.anim.archetype,height=def.height,limb=def.limb,tumble=if tumbleNow then true else nil,punish=if punish and (kind=="Hit" or kind=="KO") then true else nil})
+	end
+	-- A trade leaves both fighters in stun: the advantage is the difference, not the rest of the interrupted move.
+	if active[2] and active[2].traded then
+		for _,e in events do
+			if e.kind=="Hit" and not e.air and not e.knockdown then
+				local a,t=m.fighters[e.attacker],m.fighters[e.target]
+				if a.state=="Hitstun" then e.advantage=t.stun-a.stun elseif a.state~="Active" then e.advantage=0 end
+			end
+		end
 	end
 end
 
