@@ -160,6 +160,17 @@ return function(t)
 		t.expect.equal(session.current, "Results")
 	end)
 
+	t.test("the first snapshot of a match announces its phase (round sound and battle music)", function()
+		local session, log = newSession()
+		session:handleDuel("MatchStart", matchStart())
+		session:handleSnapshot(packedEntries("Arena_Test#7", 1, nil)[1])
+		session:step(1 / 60)
+		local args = called(log, "Audio.onPhase") or {}
+		local check: any = t.expect
+		check.equal(args[1], "", "round 1 is announced like every other round")
+		check.equal(args[2], "Ready")
+	end)
+
 	t.test("MatchEnd for the session returns to the lobby and restores everything", function()
 		local session, log, _, controls = newSession()
 		session:handleDuel("MatchStart", matchStart())
@@ -226,6 +237,20 @@ return function(t)
 		session:handleDuel("MatchEnd", { matchId = "Dojo#P1", winnerSlot = 0, reason = "Practice" })
 		t.expect.equal(session.current, "Lobby")
 		t.expect.falsy(session:practiceCommand("Reset"))
+	end)
+
+	t.test("practice rendering never blends the walk cycle backwards when walkPhase wraps", function()
+		local session = newSession()
+		session:handleDuel("MatchStart", matchStart({ matchId = "Dojo#P3", authority = "Local", mode = "Training", cpu = false, practice = "Training", p2 = { userId = -1, name = "Training Dummy", fighter = "Goran" } }))
+		for _ = 1, 3 do
+			session:step(1 / 60)
+		end
+		session.previousLocal.fighters[1].walkPhase = 6.2
+		session.currentLocal.fighters[1].walkPhase = 0.07
+		t.expect.near(session:localFighters(0.5)[1].walkPhase, 0.07, 1e-6)
+		session.previousLocal.fighters[1].walkPhase = 1
+		session.currentLocal.fighters[1].walkPhase = 1.2
+		t.expect.near(session:localFighters(0.5)[1].walkPhase, 1.1, 1e-6)
 	end)
 
 	t.test("lobby UI practice switches: SwitchMode targets, toggle and opponent labels", function()

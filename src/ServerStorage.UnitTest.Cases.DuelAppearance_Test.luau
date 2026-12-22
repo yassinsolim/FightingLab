@@ -247,4 +247,40 @@ return function(t)
 		t.expect.equal(e, 1)
 		model:Destroy()
 	end)
+
+	t.test("an avatar that dies while it is still loading respawns once the load ends", function()
+		local died = Instance.new("BindableEvent")
+		local humanoid = { Died = died.Event }
+		function humanoid:IsA(class: string): boolean
+			return class == "Humanoid"
+		end
+		local character = {}
+		function character:FindFirstChildOfClass(_class: string)
+			return humanoid
+		end
+		local player = { Parent = true, Character = character }
+		local service: any = AvatarService.new({ factory = {}, specs = {} })
+		local spawns = 0
+		service.spawn = function()
+			spawns += 1
+		end
+		local delayWas = AvatarService.RespawnDelay
+		AvatarService.RespawnDelay = 0.05
+		local ok, err = pcall(function()
+			service:onCharacterAdded(player, character)
+			local rec = service:record(player)
+			rec.loading = true
+			died:Fire()
+			task.wait(0.3)
+			t.expect.equal(spawns, 0) -- never spawns into a running load
+			rec.loading = false
+			task.wait(0.3)
+			t.expect.equal(spawns, 1) -- the dead avatar respawns after the load
+		end)
+		AvatarService.RespawnDelay = delayWas
+		died:Destroy()
+		if not ok then
+			error(err, 0)
+		end
+	end)
 end

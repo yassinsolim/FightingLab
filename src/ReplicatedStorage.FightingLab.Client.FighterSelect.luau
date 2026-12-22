@@ -416,7 +416,7 @@ function FighterSelect.mount(env: SelectEnv): Controller
 			local sc = make("UIScale", { Parent = b })
 			tiles[id] = { button = b, scale = sc, stroke = stroke, vp = vp, cam = cam, world = world, cover = cover, bar = bar, name = name, badge = badge, preview = nil, corner = corner }
 			table.insert(conns, b.Activated:Connect(function()
-				if not isOpen then return end
+				if not isOpen or os.clock() < stageState.confirmUntil then return end
 				if selectedId == id then refs.confirm(); return end
 				play("MenuMove")
 				refs.select(id)
@@ -911,7 +911,7 @@ function FighterSelect.mount(env: SelectEnv): Controller
 		end)
 	end
 	local function confirm(): boolean
-		if not isOpen then return false end
+		if not isOpen or os.clock() < stageState.confirmUntil then return false end
 		local allowed = canSelect()
 		if not allowed then return false end
 		local cur = current()

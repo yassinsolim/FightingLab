@@ -129,7 +129,7 @@ function PlayFlow.cards(s: State, facts: Facts): { Card }
 		local seconds = if facts.waiting then facts.waitSeconds or 0 else facts.searchSeconds or 0
 		local ready = seconds >= PlayFlow.CPU_OFFER_SECONDS
 		local left = math.max(1, math.ceil(PlayFlow.CPU_OFFER_SECONDS - seconds))
-		table.insert(out, { id = "cpuInstead", title = "FIGHT CPU INSTEAD", sub = if ready then "A " .. s.difficulty .. " CPU, right now" else string.format("Available in %d s", left), chip = if ready then "READY" else "SOON", color = T.gold, enabled = ready, primary = ready })
+		table.insert(out, { id = "cpuInstead", title = "FIGHT CPU INSTEAD", sub = if ready then s.difficulty .. " CPU, right now" else string.format("Available in %d s", left), chip = if ready then "READY" else "SOON", color = T.gold, enabled = ready, primary = ready })
 		table.insert(out, { id = "cancel", title = "CANCEL", sub = if facts.waiting then "Leave the circle" else "Stop searching", chip = "BACK TO THE LOBBY", color = T.muted, enabled = true })
 	end
 	return out

@@ -121,6 +121,17 @@ return function(t)
 		MotionPlayer.sample(Config, { pos = Vector3.zero, facing = Vector3.xAxis, state = "Idle", move = nil, moveFrame = 0, walkPhase = 0, stun = 0, crouched = false, moveX = 0, characterId = "Kael", crush = "High", armorActive = true }, { now = 0, hitstop = 0 }, 1)
 	end)
 
+	t.test("a new fight does not freeze on the last fight's hitstop window", function()
+		for _, slot in { 1, 2 } do
+			MotionPlayer.reset()
+			local frozen = MotionPlayer.hitstopActive({ entry = { frame = 100, hitstop = 12 }, renderFrame = 105 })
+			t.expect.truthy(frozen, "the last fight ended in a freeze")
+			MotionPlayer.reset(slot)
+			t.expect.falsy(MotionPlayer.hitstopActive({ entry = { frame = 105, hitstop = 0 }, renderFrame = 105 }), "slot " .. slot)
+		end
+		MotionPlayer.reset()
+	end)
+
 	t.test("lastHit drives distinct nil-safe reactions", function()
 		MotionPlayer.reset()
 		local high = MotionPlayer.sample(Config, { pos = Vector3.zero, facing = Vector3.xAxis, state = "Hitstun", move = nil, moveFrame = 0, walkPhase = 0, stun = 18, crouched = false, moveX = 0, characterId = "Kael", lastHit = { kind = "Hit", height = "High", tier = "Light", counter = false, frame = 120, move = "Jab", limb = "LeadArm", side = -1 } }, { now = 0, hitstop = 0 }, 1)

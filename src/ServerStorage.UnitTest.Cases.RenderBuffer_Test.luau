@@ -129,6 +129,16 @@ return function(t: TestContext)
 		t.expect.near(r.extrapolated, period, 1e-6)
 		t.expect.near(r.pos.X, 3 + 3 / period * period, 1e-3)
 	end)
+	t.test("the walk cycle never extrapolates backwards when walkPhase wraps", function()
+		local b = RB.new()
+		local first, last = snap(30, 0), snap(33, 0.5)
+		first.fighters[1].walkPhase, last.fighters[1].walkPhase = 6.1, 0.27
+		RB.push(b, first, 10)
+		RB.push(b, last, 10.05)
+		local r = RB.sampleAt(b, 1, 33 / Config.FPS + 10) :: any
+		t.expect.truthy(r.extrapolated > 0)
+		t.expect.near(r.walkPhase, 0.27, 1e-3)
+	end)
 	t.test("never extrapolates locked, KO or non-fight states", function()
 		for _, opts in { { state = "Active" }, { ko = true }, { phase = "Ready" }, { phase = "RoundOver" }, { state = "Hitstun" } } do
 			local b = RB.new()

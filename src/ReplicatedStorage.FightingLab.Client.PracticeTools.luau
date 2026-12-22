@@ -447,6 +447,10 @@ function PracticeTools.mount(env: Env): any
 			demo.cursor += 1
 		end
 	end
+	local function setDummyFor(info: any)
+		env.command("Dummy", if info and info.counter then "Fight" else "Stand")
+	end
+
 	local function stopDemo(resetAfter: boolean)
 		local demo = S.demo
 		if not demo then return end
@@ -454,6 +458,10 @@ function PracticeTools.mount(env: Env): any
 		env.send("Move", 0, 0)
 		env.send("Crouch", false)
 		if resetAfter then
+			-- The demo ran against a standing dummy; a counter trial needs it attacking again.
+			if S.trial then
+				setDummyFor(S.trial.info)
+			end
 			env.command("Reset", nil)
 			if S.trial then S.trial:reset(); S.status = S.trial:status() end
 			if S.demoResult == "Success" then
@@ -463,10 +471,6 @@ function PracticeTools.mount(env: Env): any
 		end
 		changed()
 		render()
-	end
-
-	local function setDummyFor(info: any)
-		env.command("Dummy", if info and info.counter then "Fight" else "Stand")
 	end
 
 	tools = {
@@ -667,7 +671,7 @@ function PracticeTools.mount(env: Env): any
 			end
 			-- Demo playback: entries for the next runner step.
 			local demo = S.demo
-			if demo then
+			if demo and not paused then
 				demo.step += 1
 				applyDemo(demo.step)
 				local st = S.status

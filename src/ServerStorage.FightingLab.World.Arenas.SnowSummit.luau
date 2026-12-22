@@ -81,12 +81,11 @@ local function observatory(model: Model, def: Layout.ArenaDef, rng: Random)
 	Kit.cylinder(obs, c + Vector3.new(0, 11, 0), 9.6, 22, M.Concrete, C.dome, { Name = "Drum" })
 	Kit.cylinder(obs, c + Vector3.new(0, 16, 0), 0.6, 22.8, M.Metal, C.steelDark, { Name = "DrumRing", CanCollide = false })
 	local dome = Kit.ball(obs, c + Vector3.new(0, 16.2, 0), 21.4, M.Metal, C.dome, { Name = "Dome", CanCollide = false })
-	local _ = dome
 	-- the open slit and the telescope pointing up towards the north-west sky
 	local toward = (Vector3.new(def.origin.X, 0, def.origin.Z) - c).Unit
-	local slitCf = CFrame.lookAt(c + Vector3.new(0, 22, 0), c + Vector3.new(0, 22, 0) + toward) * CFrame.Angles(math.rad(-38), 0, 0)
-	Kit.deco(obs, slitCf * CFrame.new(0, 0, -6.6), Vector3.new(3.6, 0.4, 10), M.Metal, Color3.fromRGB(26, 28, 34), { Name = "Slit" })
-	Kit.cylinder(obs, slitCf * CFrame.new(0, 0.6, -10) * CFrame.Angles(math.rad(90), 0, 0), 9, 2.2, M.Metal, Color3.fromRGB(220, 224, 232), { Name = "Telescope", CanCollide = false })
+	local aim = CFrame.lookAt(dome.Position, dome.Position + toward) * CFrame.Angles(math.rad(38), 0, 0)
+	Kit.deco(obs, aim * CFrame.new(0, 0, -10.6), Vector3.new(3.6, 6, 1), M.Metal, Color3.fromRGB(26, 28, 34), { Name = "Slit" })
+	Kit.cylinder(obs, aim * CFrame.new(0, 0, -10) * CFrame.Angles(math.rad(90), 0, 0), 9, 2.2, M.Metal, Color3.fromRGB(220, 224, 232), { Name = "Telescope", CanCollide = false })
 	-- warm windows round the drum and a door facing the arena
 	for i = 0, 7 do
 		local a = i * math.pi / 4 + 0.2

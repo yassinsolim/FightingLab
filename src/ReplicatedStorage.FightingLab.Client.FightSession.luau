@@ -19,6 +19,7 @@ local Roster = require(Lab:WaitForChild("Roster"))
 local RenderBuffer = require(Lab:WaitForChild("RenderBuffer"))
 local MatchRunner = require(Lab:WaitForChild("MatchRunner"))
 local NetProtocol = require(Lab:WaitForChild("NetProtocol"))
+local UIHelpers = require(script.Parent:WaitForChild("UIHelpers"))
 
 export type State = "Lobby" | "Countdown" | "Fight" | "Results" | "Practice"
 export type Controls = { enable: () -> (), disable: () -> () }
@@ -175,7 +176,7 @@ function Session:setLobbyChrome(lobby: boolean)
 				task.wait(0.5)
 			end
 		end)
-		pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, lobby) end)
+		UIHelpers.setPlayerList(lobby)
 	end
 end
 
@@ -574,9 +575,11 @@ function Session:handleEntry(entry: RenderBuffer.Entry, immediateEvents: boolean
 	if (phase ~= self.previousPhase and (phase == "Ready" or phase == "RoundOver" or phase == "MatchOver")) or (self.previousKO and not entry.ko) then
 		self:call("Input", "releaseAll")
 	end
-	if self.previousPhase and self.previousPhase ~= phase then
-		self:call("Effects", "onPhase", self.previousPhase, phase)
-		self:call("Audio", "onPhase", self.previousPhase, phase)
+	-- The first entry counts too: a match opens in "Ready", which starts the round sound and the battle music.
+	if self.previousPhase ~= phase then
+		local old = self.previousPhase or ""
+		self:call("Effects", "onPhase", old, phase)
+		self:call("Audio", "onPhase", old, phase)
 	end
 	self.previousPhase = phase
 	self.previousKO = entry.ko
@@ -630,7 +633,10 @@ function Session:localFighters(alpha: number): { RenderBuffer.Rendered }
 				rendered.pos = old.pos:Lerp(current.pos, alpha)
 				local facing = old.facing:Lerp(current.facing, alpha)
 				rendered.facing = if facing.Magnitude > 0.001 then facing.Unit else current.facing
-				rendered.walkPhase = old.walkPhase + (current.walkPhase - old.walkPhase) * alpha
+				-- walkPhase wraps at 2 pi: a wrapped tick keeps the new phase instead of blending backwards through the cycle.
+				if current.walkPhase >= old.walkPhase then
+					rendered.walkPhase = old.walkPhase + (current.walkPhase - old.walkPhase) * alpha
+				end
 			end
 		end
 		fighters[i] = rendered
