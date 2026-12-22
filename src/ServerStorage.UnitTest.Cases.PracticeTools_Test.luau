@@ -263,6 +263,36 @@ return function(t)
 		if not ok then error(err, 0) end
 	end)
 
+	t.test("SHOW ME waits while the match is paused, and hands a counter trial back with the dummy attacking", function()
+		local mod = stubTrialModule()
+		mod.list("Kael")[2].counter = true
+		local m = mountTools(mod)
+		local check: any = t.expect
+		local ok, err = pcall(function()
+			local tools = m.tools
+			tools.startTrial(2)
+			check.equal(lastCommand(m, "Dummy")[2], "Fight", "a counter trial needs an attacking dummy")
+			tools.showMe()
+			check.equal(lastCommand(m, "Dummy")[2], "Stand", "the demo runs against a standing one")
+			table.clear(m.sends)
+			for frame = 1, 200 do
+				tools.onSnapshot(entry(frame, { epoch = 2, paused = true }))
+			end
+			check.truthy(tools.demoPlaying(), "a paused match does not run the demo out")
+			check.equal(#m.sends, 0, "nor drop its inputs")
+			for frame = 1, 62 + PracticeTools.DEMO_TAIL do
+				tools.onSnapshot(entry(200 + frame, { epoch = 2 }))
+			end
+			check.falsy(tools.demoPlaying())
+			check.equal(lastCommand(m, "Dummy")[2], "Fight", "the player's turn: the dummy attacks again")
+			check.equal(m.commands[#m.commands][1], "Reset")
+		end)
+		m.destroy()
+		if not ok then
+			error(err, 0)
+		end
+	end)
+
 	t.test("with the real ComboTrial: SHOW ME through a practice MatchRunner clears every standing combo of all six fighters", function()
 		local mod = PracticeTools.comboTrialModule()
 		if not mod then
