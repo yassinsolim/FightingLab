@@ -155,6 +155,7 @@ function M.playMusic(name: string?)
 	end
 	musicName = name
 	local old = music
+	music = nextSound
 	if old then
 		local tween = TweenService:Create(old, TweenInfo.new(0.52), { Volume = 0 })
 		tween:Play()

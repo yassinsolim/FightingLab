@@ -124,11 +124,19 @@ return function(t)
 		AudioController.onPhase("MatchOver", "Ready")
 		expect.equal(#playing("MusicBattle"), before + 1, "the match starts the fight music")
 		AudioController.onPhase("RoundOver", "Ready")
-		expect.equal(#playing("MusicBattle"), before + 1, "the next round does not start it again")
+		local battle = playing("MusicBattle")
+		expect.equal(#battle, before + 1, "the next round does not start it again")
+		local fightTrack = battle[#battle]
 		local menuBefore = #playing("MusicMenu")
 		AudioController.onPhase("Fight", "MatchOver")
-		expect.equal(#playing("MusicMenu"), menuBefore + 1, "the result screen changes the track")
+		local menu = playing("MusicMenu")
+		expect.equal(#menu, menuBefore + 1, "the result screen changes the track")
+		local menuTrack = menu[#menu]
 		AudioController.playMusic(nil)
+		local deadline = os.clock() + 3
+		while (fightTrack.Parent or menuTrack.Parent) and os.clock() < deadline do task.wait(0.1) end
+		expect.truthy(fightTrack.Parent == nil, "the fight music is gone after the track changed")
+		expect.truthy(menuTrack.Parent == nil, "the menu music is gone after silence was asked for")
 	end)
 
 	test("the Surge aura follows the surge flag", function()
