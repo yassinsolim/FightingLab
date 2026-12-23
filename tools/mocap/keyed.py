@@ -67,7 +67,7 @@ import clipio  # noqa: E402
 import retarget as rt  # noqa: E402
 
 OV6 = os.path.abspath(os.path.join(HERE, "..", ".."))
-CLIP_DIRS = [os.path.join(OV6, "handoff", "motioncore-src"), os.path.join(OV6, "work", "motioncore", "src")]
+CLIP_DIRS = [os.path.join(OV6, "src")]
 LIMBS = ("LeftHand", "RightHand", "LeftFoot", "RightFoot")
 LIMB_BASE = {"LeftHand": 15, "RightHand": 25, "LeftFoot": 35, "RightFoot": 45}  # 0-based channel index
 DEFAULT_LICENSE = "Original hand-keyed animation (FightingLab); no third-party data"
@@ -278,7 +278,7 @@ def main() -> int:
     ap.add_argument("--spec", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--only")
-    ap.add_argument("--clips", help="directory with the Core clip modules (default: OV6 handoff/motioncore-src, then work src)")
+    ap.add_argument("--clips", help="directory with the Core clip modules (default: the repo's src)")
     args = ap.parse_args()
     spec = json.load(open(args.spec, encoding="utf-8-sig"))
     folder = spec.get("folder", "Moves")

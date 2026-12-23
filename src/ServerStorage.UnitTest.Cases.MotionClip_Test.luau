@@ -66,6 +66,21 @@ return function(t)
 		t.expect.throws(function() ClipLibrary.decode({ format = "FLClip1", fps = 30, frames = 3, layout = "c", data = "AA" }, "Bad") end, "malformed clip errors")
 	end)
 
+	t.test("a looping clip samples the frame before its first one without running past the last", function()
+		-- Sampling reads the foot contact one frame back. At a time that is a hair under one frame, that lands at -2e-16
+		-- frames, and -2e-16 % 21 is exactly 21 in floating point.
+		local frames, fps = 21, 30
+		local clip = ClipLibrary.decode(rawClip(), "Loop")
+		clip.frames, clip.loop, clip.duration = frames, true, frames / fps
+		for c, v in clip.channels do
+			if type(v) ~= "number" then clip.channels[c] = table.create(frames, v[1]) end
+		end
+		clip.channels[ClipLibrary.CONTACT_LEFT] = table.create(frames, 1)
+		local pose = ClipPlayer.sample(clip, (1 / frames) * clip.duration, { legLength = 2.85, scale = 1.2 })
+		local expected = ClipPlayer.sample(clip, 1.5 / fps, { legLength = 2.85, scale = 1.2 })
+		t.expect.near((pose.targets.LeftFoot.pos - expected.targets.LeftFoot.pos).Magnitude, 0, 1e-6, "same pose as its neighbours")
+	end)
+
 	t.test("contact warp lands the clip contact exactly on the first active frame and recovery ends at total", function()
 		local clip = ClipLibrary.decode(rawClip({ contact = 0.4, recover = 0.7 }), "Warp")
 		local timing = { startup = 9, active = 2, recovery = 12 }
