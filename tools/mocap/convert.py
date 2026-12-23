@@ -48,7 +48,7 @@ import retarget as rt  # noqa: E402
 import review  # noqa: E402
 
 OV6 = os.path.abspath(os.path.join(HERE, "..", ".."))
-DEFAULT_CATALOG = os.path.join(OV6, "research", "motion", "catalog.json")
+DEFAULT_CATALOG = os.path.join(OV6, "docs", "research", "motion", "catalog.json")
 
 
 def resolve(path: str, base: str) -> str:
@@ -233,9 +233,9 @@ def main() -> int:
     ap.add_argument("--review")
     ap.add_argument("--only")
     ap.add_argument("--catalog", default=DEFAULT_CATALOG)
-    ap.add_argument("--clips", help="directory with the Core clip modules + Motion.States for leadIn 'from' poses (default: work src, then handoff)")
+    ap.add_argument("--clips", help="directory with the Core clip modules + Motion.States for leadIn 'from' poses (default: the repo's src)")
     args = ap.parse_args()
-    clip_dirs = [args.clips] if args.clips else [os.path.join(OV6, "work", "motioncore", "src"), os.path.join(OV6, "handoff", "motioncore-src")]
+    clip_dirs = [args.clips] if args.clips else [os.path.join(OV6, "src")]
     spec_doc = json.load(open(args.spec, encoding="utf-8-sig"))
     catalog = {}
     if os.path.exists(args.catalog):

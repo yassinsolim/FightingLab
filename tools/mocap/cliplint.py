@@ -1,10 +1,10 @@
 """Offline lint for clip modules (no Studio): decodes every module and checks the rules the runtime relies on.
 
-  python cliplint.py <dir or module.luau> [...] [--states <OV6/handoff/combat-states.md>] [--budget-kb 2048]
+  python cliplint.py <dir or module.luau> [...] [--states <docs/design/movesets.md>] [--budget-kb 2048]
 
 Checks: line 1 is "-- sources: <ids>" and matches the `sources` field; format FLClip1/FLThrow1; data decodes to the
 declared frame count; unit quaternions; attack clips declare `fighter` (a roster id or "*") and `move` (a key of that
-fighter's moveset in combat-states.md) and a `contact`; throws have attacker/defender tracks, impact and distance;
+fighter's moveset in docs/design/movesets.md) and a `contact`; throws have attacker/defender tracks, impact and distance;
 duplicate (fighter, move, stringIndex) bindings; total source size against the clip budget.
 """
 from __future__ import annotations
@@ -22,24 +22,33 @@ sys.path.insert(0, HERE)
 
 import clipio  # noqa: E402
 
-OV6 = os.path.abspath(os.path.join(HERE, "..", ".."))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 ROSTER = ("kael", "sierra", "goran", "lumi", "rhys", "nia")
 
 
 def movesets(path: str) -> dict[str, set[str]]:
+    """Move keys per fighter: the first column of the `| key | ...` table under each `### 5.1 KAEL ...` heading."""
     out: dict[str, set[str]] = {}
-    if not os.path.exists(path):
-        return out
     fighter = None
-    for line in open(path, encoding="utf-8", errors="replace"):
-        m = re.match(r"^###\s+([A-Z]+)\b", line)
-        if m:
-            fighter = m.group(1).lower()
-            out.setdefault(fighter, set())
-            continue
-        m = re.match(r"^\|\s*([A-Za-z0-9_]+)\s*\|", line)
-        if fighter and m and m.group(1) not in ("key",):
-            out[fighter].add(m.group(1))
+    in_table = False
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if re.match(r"^#{1,3}\s", line):
+                m = re.match(r"^###\s+(?:[\d.]+\s+)?([A-Z]+)\b", line)
+                fighter = m.group(1).lower() if m and m.group(1).lower() in ROSTER else None
+                in_table = False
+                continue
+            # A key can carry a change marker: "| OneTwoShin **new** |", "| Kick *input* |".
+            m = re.match(r"^\|\s*(\w+)(?:\s+\*+\w+\*+)*\s*\|", line)
+            if m and m.group(1) == "key":
+                in_table = True
+            elif not line.startswith("|"):
+                in_table = False
+            elif fighter and in_table and m:
+                out.setdefault(fighter, set()).add(m.group(1))
+    missing = [f for f in ROSTER if f not in out]
+    if missing:
+        raise ValueError(f"{path}: no move table found for {', '.join(missing)}")
     return out
 
 
@@ -62,7 +71,7 @@ def check_track(raw: dict, where: str, errors: list[str]) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="+")
-    ap.add_argument("--states", default=os.path.join(OV6, "handoff", "combat-states.md"))
+    ap.add_argument("--states", default=os.path.join(REPO, "docs", "design", "movesets.md"), help="markdown file with the move tables")
     ap.add_argument("--budget-kb", type=float, default=2048)
     args = ap.parse_args()
     files: list[str] = []

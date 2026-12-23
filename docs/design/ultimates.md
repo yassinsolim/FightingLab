@@ -167,7 +167,7 @@ lune run tools\mocap\cine\roster_dump.luau src <roster.json>      # the roster t
 * The defender must end on `C.end_pose(endKind)` at z = 0 (its spot) and the attacker on its displayed stance at 0.
 * The build reports partner penetration, self-intersection, the floor, foot sliding and the strike gaps per impact,
   and draws review sheets (both bodies every 10 frames, impacts in red).
-* After writing, `python tools\mocap\cliplint.py src --states <States.luau>` and `MotionUltimate_Test` /
+* After writing, `python tools\mocap\cliplint.py src` and `MotionUltimate_Test` /
   `MotionGround_Test` check the modules; MotionQA (`ultimateCases`) measures them on the real rigs.
 
 When combat re-times an Ultimate (a `KEYS:` commit), rebuild with a fresh roster dump: the specs place their beats
