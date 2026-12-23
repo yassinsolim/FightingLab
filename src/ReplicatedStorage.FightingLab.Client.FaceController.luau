@@ -88,14 +88,21 @@ local function stateFor(model: Model): FaceState
 	return s :: FaceState
 end
 
+-- One easing step toward goal. It snaps on the distance left, not on the step: at a high frame rate the steps get small
+-- well before the goal, and stopping on them left a frown or an open jaw on a relaxed face.
+function M.approach(cur: number, goal: number, alpha: number): number
+	if alpha >= 1 or math.abs(goal - cur) <= 0.002 then return goal end
+	return cur + (goal - cur) * alpha
+end
+
 local function write(s: FaceState, target: Weights, weight: number, alpha: number)
 	local controls = s.controls
 	if not controls then return end
 	for _, name in propsFor(controls) do
 		local goal = (target[name] or 0) * weight
 		local cur = s.current[name] or 0
-		local nextValue = cur + (goal - cur) * alpha
-		if math.abs(nextValue - cur) > 0.002 or (alpha >= 1 and cur ~= goal) then
+		local nextValue = M.approach(cur, goal, alpha)
+		if nextValue ~= cur then
 			s.current[name] = nextValue
 			pcall(function() (controls :: any)[name] = math.clamp(nextValue, 0, 1) end)
 		end
