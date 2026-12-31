@@ -571,6 +571,71 @@ return function(t)
 		Sim.setMode(m, "Match"); expect.equal(m.phase, "Ready"); expect.equal(m.round, 1)
 	end)
 
+	-- Both fighters' moves turn active on the same frame. The outcome may not depend on who is slot 1.
+	local function clash(p1: string, p2: string, health: number?): (Match, { Event })
+		local m = Sim.newMatch("Match", "Kael", "Kael"); run(m, Config.ReadyFrames)
+		place(m, Vector3.zero, Vector3.new(2.6, 0, 0))
+		for i, key in { p1, p2 } do
+			local f = m.fighters[i]
+			forceActive(f, key, f.character.moves[key].startup)
+			f.state = "Startup"
+			if health then f.health = health end
+		end
+		return m, Sim.step(m)
+	end
+
+	test("strikes that connect on the same frame trade: both take the full hit", function()
+		local m, events = clash("Jab", "Jab")
+		local damage = m.fighters[1].character.moves.Jab.damage
+		expect.equal(count(events, "Hit"), 2)
+		for i, f in m.fighters do
+			expect.equal(f.health, f.maxHealth - damage, "slot " .. i .. " health")
+			expect.equal(f.state, "Hitstun", "slot " .. i .. " state"); expect.equal(f.move, nil)
+		end
+		expect.equal(m.fighters[1].stun, m.fighters[2].stun)
+		for _, e in events do expect.equal(e.advantage, 0, "an even trade") end
+	end)
+
+	test("a high that passes over a crouching strike is no trade: the low strike hits alone with its usual advantage", function()
+		for low = 1, 2 do
+			local m, events = clash(if low == 1 then "BodyBlow" else "Jab", if low == 1 then "Jab" else "BodyBlow")
+			local hit = first(events, "Hit") :: Event
+			expect.equal(count(events, "Hit"), 1); expect.equal(hit.attacker, low)
+			local a = m.fighters[low]
+			expect.equal(a.health, a.maxHealth); expect.equal(hit.advantage, m.fighters[3 - low].stun - (Sim.totalFramesFor(a, "BodyBlow") - a.moveFrame))
+		end
+	end)
+
+	test("a lethal trade is a double K.O.: no point, the round is replayed", function()
+		local m, events = clash("Jab", "Jab", 1)
+		expect.equal(count(events, "KO"), 2)
+		for _, f in m.fighters do expect.equal(f.state, "KO"); expect.equal(f.health, 0) end
+		expect.equal(m.phase, "RoundOver"); expect.equal(m.reason, "KO"); expect.equal(m.winner, 0)
+		expect.equal(m.scores[1], 0); expect.equal(m.scores[2], 0)
+	end)
+
+	test("a strike beats a throw and an Ultimate beats a strike on the same frame, from either slot", function()
+		for _, case in { { "Jab", "Throw", "Hit", "Hitstun" }, { "Ultimate", "Jab", "None", "Ultimate" }, { "Ultimate", "Throw", "None", "Ultimate" } } do
+			for winner = 1, 2 do
+				local label = ("%s vs %s, winner in slot %d"):format(case[1], case[2], winner)
+				local m, events = clash(if winner == 1 then case[1] else case[2], if winner == 1 then case[2] else case[1])
+				local w, l = m.fighters[winner], m.fighters[3 - winner]
+				expect.equal(w.health, w.maxHealth, label); expect.equal(l.state, case[4], label)
+				expect.equal(count(events, "Hit"), if case[3] == "Hit" then 1 else 0, label); expect.equal(count(events, "ThrowStart"), 0, label)
+				if case[4] == "Ultimate" then expect.equal((w.throwInfo :: any).role, "Attacker", label) end
+			end
+		end
+	end)
+
+	test("two throws on the same frame break each other", function()
+		local m, events = clash("Throw", "Throw")
+		expect.equal(count(events, "ThrowStart"), 1); expect.equal(count(events, "ThrowBreak"), 1)
+		run(m, Config.ThrowBreakFrames + 2)
+		for i, f in m.fighters do
+			expect.equal(f.health, f.maxHealth, "slot " .. i); expect.equal(f.throwInfo, nil); expect.truthy(Sim.isFree(f), "slot " .. i .. " is free")
+		end
+	end)
+
 	test("match trainer approaches and attacks without input reading", function()
 		local m = Sim.newMatch("Match"); local approached = false; local produced = false
 		for _ = 1, 9000 do Sim.trainerInput(m, 2); local events = Sim.step(m)

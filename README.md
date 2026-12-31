@@ -105,6 +105,9 @@ matplotlib). If Windows blocks the scripts, run them as `powershell -ExecutionPo
   and the credits), then `tools\apply-sources.ps1`. The server rebuilds that fighter on the next Play.
 - **Tests:** press Play in Studio, then run `require(game.ServerStorage.UnitTest.RunUnitTest)(nil, 5)` in the server
   command bar. The result should end with `[SUMMARY] N run, N passed, 0 failed`.
+  Without Studio, `lune run tools/offline/run_specs.luau [filter]` ([Lune](https://github.com/lune-org/lune) 0.11) runs
+  the same specs against `src/` and exits with 1 on a failure. It skips what needs the engine or the place's models and
+  lists each skip with its reason, so it does not replace the Studio run.
 
 ## Architecture
 - World: ServerScriptService.FightingLabWorldBoot sets the global lighting and builds workspace.FightingLabWorld from

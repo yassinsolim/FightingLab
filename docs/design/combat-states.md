@@ -59,6 +59,11 @@ block), `Whiff`, `KO`, `Parry`, `Crush`, `Armor`, `ThrowStart`, `ThrowHit`, `Thr
 - Throws: 1+3 throws are broken with 1, 2+4 throws with 2, within `breakWindow` frames of `ThrowStart` (the first
   punch pressed decides); crouching ducks throws; throws cannot grab someone in hit/blockstun or on the floor.
   Throw reach is 3.2 studs centre-to-centre (bodies touch at 2.6); a whiffed grab recovers in 34 frames (punishable).
+- Moves that connect on the same frame (the result never depends on the slot): two strikes trade, so both take the full
+  hit and the event `advantage` is the difference of the two stuns (0 when the attacker was launched or knocked down
+  itself); two lethal strikes are a double K.O. (no point, the round is replayed). A strike beats a throw, an Ultimate
+  beats both, two throws break each other (`ThrowStart`, then `ThrowBreak`). Two Ultimates: slot 1's plays, only one
+  cinematic can run.
 - Juggles: max 4 air hits (+1 after the one tumble hit of a juggle; the last forces a knockdown), damage scaling
   0.7 × 0.82^n, air time cap 110 f (round 6: launch 19, re-lift 9, tumble lift 12 studs/s). Ground combos are scaled
   from their 4th consecutive hit (× 0.85 / 0.75 / 0.65, min 0.6).

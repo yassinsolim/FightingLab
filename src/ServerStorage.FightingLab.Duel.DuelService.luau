@@ -248,8 +248,11 @@ function DuelService:removePlayer(player: any)
 	if station then
 		if rec.state == "Queued" or rec.state == "Countdown" then
 			self:leavePad(station, rec.padSide)
-		elseif (rec.state == "Fighting" or rec.state == "Results") and station.host then
-			self:finishMatch(station, "Disconnect", if rec.state == "Fighting" then 3 - rec.slot else nil)
+		elseif rec.state == "Fighting" and station.host then
+			self:finishMatch(station, "Disconnect", 3 - rec.slot)
+		elseif rec.state == "Results" and station.host then
+			-- Already decided: the reason stays how it was won.
+			self:finishMatch(station, nil, nil)
 		elseif rec.state == "Practice" then
 			station.practiceCount = math.max(0, station.practiceCount - 1)
 			self:publishStation(station)
@@ -665,13 +668,20 @@ function DuelService:selectFighter(rec: Record, id: string)
 	if station then self:publishStation(station) end
 end
 
+-- Nobody claims the circle opposite `rec` and nobody is being moved onto it (a chosen-map arrival is `incoming`, a
+-- matched Quick Duel searcher holds the station `reserved`).
+local function waitsAlone(station: Station, rec: Record): boolean
+	local other = 3 - rec.padSide
+	return station.state == "Waiting" and not station.reserved and station.pads[other] == nil and station.incoming[other] == nil
+end
+
 function DuelService:requestCpu(rec: Record, difficulty: string)
 	local station = self.stations[rec.arenaId]
 	if rec.state ~= "Queued" or not station or station.kind ~= "Duel" then
 		self:reject(rec, "RequestCpu", "NotWaiting")
 		return
 	end
-	if station.state ~= "Waiting" or station.pads[3 - rec.padSide] ~= nil or station.incoming[3 - rec.padSide] ~= nil then
+	if not waitsAlone(station, rec) then
 		self:reject(rec, "RequestCpu", "NotAlone")
 		return
 	end
@@ -798,12 +808,12 @@ function DuelService:setQuickStatus(rec: Record, status: string)
 	self:publishRecord(rec)
 end
 
--- Someone (other than `except` or the pad's claimant) stands on a station's duel circle.
-function DuelService:padOccupied(station: Station, side: number, except: Record?): boolean
+-- Someone (other than `except`, `partner` or the pad's claimant) stands on a station's duel circle.
+function DuelService:padOccupied(station: Station, side: number, except: Record?, partner: Record?): boolean
 	local pad = station.arena.pads[side]
 	if not pad then return true end
 	for _, rec in self.records do
-		if rec ~= except and rec ~= station.pads[side] then
+		if rec ~= except and rec ~= partner and rec ~= station.pads[side] then
 			local position = self.positionOf(rec.player)
 			if position and WorldIndex.onPad(pad, position, 1) then return true end
 		end
@@ -811,17 +821,18 @@ function DuelService:padOccupied(station: Station, side: number, except: Record?
 	return false
 end
 
--- A duel arena nobody uses: open, not reserved, no claims, nobody on the way and nobody standing on its circles.
-function DuelService:arenaFree(station: Station): boolean
+-- A duel arena nobody uses: open, not reserved, no claims, nobody on the way and nobody standing on its circles. The
+-- players about to be moved there (`except`, `partner`) do not block it: they may still stand on it after a fight.
+function DuelService:arenaFree(station: Station, except: Record?, partner: Record?): boolean
 	if station.kind ~= "Duel" or station.state ~= "Open" or station.reserved or next(station.incoming) ~= nil then return false end
 	if station.pads[1] or station.pads[2] or not station.arena.pads[1] or not station.arena.pads[2] then return false end
-	return not self:padOccupied(station, 1) and not self:padOccupied(station, 2)
+	return not self:padOccupied(station, 1, except, partner) and not self:padOccupied(station, 2, except, partner)
 end
 
-function DuelService:freeArena(): Station?
+function DuelService:freeArena(except: Record?, partner: Record?): Station?
 	for _, id in self.stationOrder do
 		local station = self.stations[id]
-		if self:arenaFree(station) then return station end
+		if self:arenaFree(station, except, partner) then return station end
 	end
 	return nil
 end
@@ -859,7 +870,7 @@ function DuelService:nextArena(mode: string, avoid: string?, except: Record?): s
 		local station = self.stations[id]
 		if id ~= avoid then
 			if mode == "Cpu" then
-				if self:arenaFree(station) then return id end
+				if self:arenaFree(station, except) then return id end
 			else
 				local side = self:waitSide(station, except)
 				if side then
@@ -974,7 +985,7 @@ function DuelService:matchmake()
 		end
 	end
 	while #searchers >= 2 do
-		local station = self:freeArena()
+		local station = self:freeArena(searchers[1], searchers[2])
 		if not station then break end
 		local a = table.remove(searchers, 1) :: Record
 		local b = table.remove(searchers, 1) :: Record
@@ -1056,7 +1067,7 @@ function DuelService:quickPlay(rec: Record, payload: { [string]: any })
 			self:reject(rec, "QuickPlay", "OnCircle")
 			return
 		elseif mode == "Cpu" and here and station and station.state == "Waiting" then
-			if station.pads[3 - rec.padSide] ~= nil or station.incoming[3 - rec.padSide] ~= nil then
+			if not waitsAlone(station, rec) then
 				-- A challenger is here or on the way: keep the circle.
 				self:reject(rec, "QuickPlay", "NotAlone")
 				return
@@ -1092,7 +1103,7 @@ function DuelService:quickPlay(rec: Record, payload: { [string]: any })
 	if mode == "Duel" then
 		self:waitAt(rec, chosen :: Station)
 	elseif mode == "Cpu" then
-		local station: Station? = if chosen then (if self:arenaFree(chosen) then chosen else nil) else self:freeArena()
+		local station: Station? = if chosen then (if self:arenaFree(chosen, rec) then chosen else nil) else self:freeArena(rec)
 		local function busy()
 			if chosen then
 				self:reject(rec, "QuickPlay", "ArenaBusy", { arena = chosen.id, next = self:nextArena("Cpu", chosen.id, rec) or "" })
@@ -1158,11 +1169,7 @@ function DuelService:travel(rec: Record, to: string)
 		self:reject(rec, "Travel", "TooFast")
 		return
 	end
-	if rec.state == "Queued" then
-		local station = self.stations[rec.arenaId]
-		if station then self:leavePad(station, rec.padSide) end
-	end
-	if rec.state ~= "Lobby" then
+	if rec.state ~= "Lobby" and rec.state ~= "Queued" then
 		self:reject(rec, "Travel", "Busy")
 		return
 	end
@@ -1180,6 +1187,10 @@ function DuelService:travel(rec: Record, to: string)
 	if not target then
 		self:reject(rec, "Travel", "NoArena")
 		return
+	end
+	if rec.state == "Queued" then
+		local station = self.stations[rec.arenaId]
+		if station then self:leavePad(station, rec.padSide) end
 	end
 	rec.lastTravel = now
 	local at = target :: CFrame
