@@ -1,7 +1,6 @@
 --!strict
 local Overrides = {
 	Kael = {
-		FlickerJab = { lunge = 0.95 },
 		ChargingCross = { lunge = 1.45 },
 		Overhand = { lunge = 0.35 },
 	},

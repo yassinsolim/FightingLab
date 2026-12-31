@@ -249,10 +249,14 @@ local function snapshotOf(m: Sim.Match, index: number, f: Sim.Fighter, frame: nu
 end
 
 function AI.observe(m: Sim.Match)
-	if m.aiHistoryFrame == m.frame then return end
+	local previous = m.aiHistoryFrame
+	if previous == m.frame then return end
 	m.aiHistoryFrame = m.frame
 	m.aiHistory[m.frame] = { snapshotOf(m, 1, m.fighters[1], m.frame), snapshotOf(m, 2, m.fighters[2], m.frame) } :: any
-	m.aiHistory[m.frame - HISTORY] = nil
+	-- The match clock also runs in hitstop, when nothing is observed: drop every row that expired since the last call.
+	for expired = previous - HISTORY + 1, math.min(previous, m.frame - HISTORY) do
+		m.aiHistory[expired] = nil
+	end
 end
 
 -- What fighter `index` looked like `delay` frames ago (hitstop gaps fall back to the latest older sample).

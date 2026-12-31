@@ -70,7 +70,7 @@ return function(filter: string?, timeout: number?): (number, number)
 			local started = os.clock()
 			local ok, err = xpcall(entry.fn, debug.traceback)
 			if os.clock() - started > math.max(limit, entry.timeout or 0) then
-				print("[TIMEOUT] " .. entry.name)
+				print("[TIMEOUT] " .. entry.name .. (if ok then "" else "\n" .. tostring(err)))
 			elseif ok then
 				passed += 1
 				print("[PASS] " .. entry.name)
