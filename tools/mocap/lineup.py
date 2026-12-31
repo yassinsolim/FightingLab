@@ -27,7 +27,7 @@ import render  # noqa: E402
 import retarget as rt  # noqa: E402
 
 OV6 = os.path.abspath(os.path.join(HERE, "..", ".."))
-WORK_SRC = os.path.join(OV6, "work", "motioncore", "src")
+REPO_SRC = os.path.join(OV6, "src")
 FIGHTERS = [("Kael", "boxer"), ("Sierra", "kickboxer"), ("Goran", "grappler"), ("Lumi", "flow"), ("Rhys", "karate"), ("Nia", "kungfu")]
 STYLE_NAMES = {"boxer": "Boxer", "kickboxer": "Kickboxer", "grappler": "Grappler", "flow": "Flow", "karate": "Karate", "kungfu": "KungFu"}
 NUM = r"(-?\d+(?:\.\d+)?)"
@@ -142,8 +142,8 @@ def render_row(body, frames: list[np.ndarray], labels: list[str], view: str, siz
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--clips", default=WORK_SRC)
-    ap.add_argument("--states", default=os.path.join(WORK_SRC, "ReplicatedStorage.FightingLab.Client.Motion.States.luau"))
+    ap.add_argument("--clips", default=REPO_SRC)
+    ap.add_argument("--states", default=os.path.join(REPO_SRC, "ReplicatedStorage.FightingLab.Client.Motion.States.luau"))
     ap.add_argument("--out", default=os.path.join(OV6, "work", "motioncore", "lineup"))
     ap.add_argument("--t", type=float, default=0.4)
     ap.add_argument("--size", type=int, default=230)

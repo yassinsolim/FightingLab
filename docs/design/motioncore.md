@@ -70,7 +70,7 @@ Python 3 with numpy, scipy, Pillow (installed on this machine). Everything runs 
   Module/clip names must be unique across all folders (duplicates are reported by `ClipLibrary.problems()`).
 - **Binding**: every attack clip declares `fighter` + `move`:
   - `fighter = "Kael"` (roster id, case-insensitive: Kael, Sierra, Goran, Lumi, Rhys, Nia) or `"*"` = any fighter.
-  - `move = "<key>"` — the **key column** of the moveset tables in `combat-states.md` (`Jab`, `OneTwo`, `LiverHook`, …).
+  - `move = "<key>"` — the **key column** of the moveset tables in `movesets.md` (`Jab`, `OneTwo`, `LiverHook`, …).
   - optional `stringIndex = n` — preferred when the sim says the move is hit `n` of a string (`view.stringIndex`).
 - **Precedence** (`ClipLibrary.forMove(fighterId, moveKey, stringIndex)`): this fighter + this stringIndex → this
   fighter → any fighter (`"*"`) + this stringIndex → any fighter → **no clip = the procedural archetype keyframes**
@@ -368,7 +368,7 @@ Memory is tight: do not open extra Studios. Everything can be checked offline:
    martial-artist skeleton like `MotionPlayer.apply` does. Throws: `--duration D --impact-frame I` (both bodies).
    Without timing: evenly spaced clip frames. Look at it: contact pose at the red frame, guard hand at the chin,
    knees/elbows bending the right way, no limb through the floor, the move matches the animation-intent line.
-3. `cliplint.py <dir>`: header/sources, decode, unit quaternions, roster id + move key exist in combat-states.md,
+3. `cliplint.py <dir>`: header/sources, decode, unit quaternions, roster id + move key exist in `movesets.md`,
    attack clips have `contact`, duplicate bindings, total size vs. budget.
 
 In Studio (when the integrator gives you a slot): sync your modules, then

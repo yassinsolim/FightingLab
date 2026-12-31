@@ -26,6 +26,7 @@ local function frameIndex(clip: Clip, t: number): (number, number, number)
 	local f = t * clip.fps
 	if clip.loop then
 		f = f % n
+		if f >= n then f = 0 end -- a tiny negative f rounds up to exactly n, one past the last frame
 		local i0 = math.floor(f)
 		local i1 = (i0 + 1) % n
 		return i0 + 1, i1 + 1, f - i0

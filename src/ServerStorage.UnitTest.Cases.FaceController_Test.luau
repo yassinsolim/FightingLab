@@ -40,6 +40,20 @@ return function(t: Runner.T)
 		model:Destroy()
 	end)
 
+	t.test("easing reaches the expression at every frame rate", function()
+		for _, fps in { 30, 60, 144, 240 } do
+			local alpha = 1 - math.exp(-9 / fps) -- the slow "relax" rate
+			local value, frames = 0.5, 0
+			while value ~= 0 and frames < fps * 2 do
+				value = Face.approach(value, 0, alpha)
+				frames += 1
+			end
+			t.expect.equal(value, 0, "fully relaxed within two seconds at " .. fps .. " fps")
+		end
+		t.expect.equal(Face.approach(0.1, 0.7, 1), 0.7, "a full step snaps")
+		t.expect.near(Face.approach(0, 1, 0.25), 0.25, 1e-9, "a partial step eases")
+	end)
+
 	t.test("expressions write FACS weights and ease back toward focus", function()
 		local model, controls = rigWithFace()
 		if not controls then
