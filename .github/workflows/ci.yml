@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  specs:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy pillow
+      - name: Install Lune
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP/lune.zip"
+          Invoke-WebRequest -UseBasicParsing `
+            -Uri 'https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-windows-x86_64.zip' `
+            -OutFile $zip
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP/lune"
+          Add-Content $env:GITHUB_PATH "$env:RUNNER_TEMP/lune"
+      - name: Unit specs (Lune, offline subset)
+        shell: pwsh
+        run: lune run tools/offline/run_specs.luau
+      - name: Clip tool tests
+        shell: pwsh
+        run: python tools/mocap/test_tools.py
+      - name: Cliplint over the characters
+        shell: pwsh
+        run: python tools/mocap/cliplint.py characters
