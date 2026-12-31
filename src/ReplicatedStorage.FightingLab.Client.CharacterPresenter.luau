@@ -217,6 +217,9 @@ local function release(record: LiveRig)
 	record.model.Name = "Pool_" .. record.characterId .. "_" .. record.serial
 	for _, motor in record.rig.motors do motor.Transform = CFrame.identity end
 	MotionPlayer.resetRig(record.rig)
+	if Face then
+		Face.reset(record.model)
+	end
 	record.model:PivotTo(parkFrame(record.serial))
 	if M.ParkHidden then setLocalVisible(record.model, false) end
 end

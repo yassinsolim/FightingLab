@@ -260,6 +260,16 @@ function M._normalizedViewportPoint(cameraCFrame: CFrame, verticalFovDegrees: nu
 	return Vector2.new(x, y)
 end
 
+-- The round's winner; Free Training awards no round, so its KO is read from the fighter still standing.
+function M._winner(f: RenderFrame): number?
+	local winner = f.winner
+	if winner == 1 or winner == 2 then return winner end
+	local a, b = f.fighters[1], f.fighters[2]
+	local down1, down2 = a ~= nil and a.state == "KO", b ~= nil and b.state == "KO"
+	if down1 == down2 then return winner end
+	return if down2 then 1 else 2
+end
+
 function M._plan(p1: Vector3, p2: Vector3, mode: string, now: number, dt: number, previousSide: Vector3, extraUp: number, throwActive: boolean, winner: number?): CameraPlan
 	local flatDelta = Vector3.new((p2 - p1).X, 0, (p2 - p1).Z)
 	local separation = math.max(3.2, flatDelta.Magnitude)
@@ -686,10 +696,10 @@ function M.update(f: RenderFrame)
 		camVel, lookVel = Vector3.zero, Vector3.zero
 	end
 	local a, b = p1, p2
-	local winner = f.winner
+	local winner = M._winner(f)
 	if viewSlot == 2 then
 		a, b = p2, p1
-		winner = if f.winner == 1 then 2 elseif f.winner == 2 then 1 else f.winner
+		winner = if winner == 1 then 2 elseif winner == 2 then 1 else winner
 	end
 	-- The fight line turns smoothly (sidesteps orbit the pair) instead of snapping with every step; a reset puts the
 	-- local fighter back on the left at once.

@@ -32,6 +32,12 @@ return function(t)
 		t.expect.truthy(UIHelpers.comboVisible(state, 10.3))
 		t.expect.falsy(UIHelpers.comboVisible(state, 12))
 		t.expect.truthy(state.counterUntil > 10.2)
+		local check: any = t.expect
+		state = UIHelpers.registerCombo(state, { kind = "KO", attacker = 2, combo = 3, damage = 20 }, 10.6)
+		check.equal(state.hits, 3, "the strike that ends the round counts")
+		check.equal(state.damage, 50)
+		state = UIHelpers.registerCombo(state, { kind = "KO", attacker = 2, combo = 9, damage = 0 }, 10.7)
+		check.equal(state.hits, 3, "the Ultimate's closing KO deals no damage: its impacts were already counted")
 	end)
 
 	t.test("move-list notation formats every roster move for keyboard and gamepad", function()

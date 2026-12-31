@@ -220,7 +220,11 @@ function AvatarService:onCharacterAdded(player: Player, character: Model)
 	if humanoid and humanoid:IsA("Humanoid") then
 		table.insert(rec.conns, humanoid.Died:Connect(function()
 			task.delay(AvatarService.RespawnDelay, function()
-				if player.Parent and player.Character == character and not rec.loading then
+				-- A death during a load waits for the load to end, which never respawns a dead avatar itself.
+				while rec.loading and player.Parent and player.Character == character do
+					task.wait(0.1)
+				end
+				if player.Parent and player.Character == character then
 					local allowed = if self.canRespawn then self.canRespawn(player) else true
 					if allowed then self:spawn(player, nil) end
 				end

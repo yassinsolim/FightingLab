@@ -432,6 +432,11 @@ local function showFightSet(stageId: string)
 			table.insert(setAnims, a)
 		end
 	end
+	-- Warning lamps (World.Kit.TAG_BLINK): LobbyAmbience only blinks the ones in the world, not in this clone.
+	for _, inst in tagged("FightingLabWorldBlink", clone) do
+		local period = (inst:GetAttribute("Period") or 1) :: any
+		table.insert(blinks, { inst = inst, period = period, enabled = if inst:IsA("Light") then inst.Enabled else nil })
+	end
 	animClock = 0
 end
 

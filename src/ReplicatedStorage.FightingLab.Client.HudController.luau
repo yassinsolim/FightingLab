@@ -519,6 +519,10 @@ function M.guideMode(): string
 end
 local function evaluateAutoGuide(kind: string)
 	local mode = M.guideMode()
+	if mode == "Off" then
+		M.setGuide(false)
+		return
+	end
 	local want = mode == "On" or (mode == "Auto" and not guideSeen[kind])
 	guideSeen[kind] = true
 	if want and not touchOnly() then

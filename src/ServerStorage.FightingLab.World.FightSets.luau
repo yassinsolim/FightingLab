@@ -134,7 +134,8 @@ local function mountain(parent: Instance, cf: CFrame, width: number, height: num
 	local function pyramid(base: CFrame, w: number, h: number, mat: Enum.Material, color: Color3, name: string)
 		for q = 0, 3 do
 			local rot = CFrame.Angles(0, q * math.pi / 2, 0)
-			Kit.cornerWedge(parent, base * rot * CFrame.new(w / 4, h / 2, w / 4) * CFrame.Angles(0, math.pi, 0), Vector3.new(w / 2, h, w / 2), mat, color, { Name = name, CastShadow = false })
+			-- A CornerWedgePart's peak is over its local (+X, -Z) corner: a quarter turn puts all four over the centre.
+			Kit.cornerWedge(parent, base * rot * CFrame.new(w / 4, h / 2, w / 4) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(w / 2, h, w / 2), mat, color, { Name = name, CastShadow = false })
 		end
 	end
 	local turned = cf * CFrame.Angles(0, math.rad(45), 0)
@@ -376,12 +377,12 @@ local function summit(def: ArenaDef, set: Model)
 	Kit.cylinder(obs, of * CFrame.new(0, 5, 0), 10, 19, M.Concrete, white, { Name = "Drum" })
 	Kit.cylinder(obs, of * CFrame.new(0, 10.2, 0), 0.6, 19.8, M.Metal, band, { Name = "Ring" })
 	Kit.ball(obs, (of * CFrame.new(0, 10.4, 0)).Position, 19, M.Metal, rgb(214, 222, 232), { Name = "Dome" })
+	-- (each plate lies against the dome at its own pitch)
+	local domeCf = of * CFrame.new(0, 10.4, 0)
 	for k = 0, 5 do
-		local y = 11 + k * 1.5
-		local z = -math.sqrt(math.max(0, 9.5 ^ 2 - (y - 10.4) ^ 2)) + 0.25
-		Kit.deco(obs, of * CFrame.new(0, y, z) * CFrame.Angles(math.rad(-k * 15), 0, 0), Vector3.new(3, 1.6, 0.5), M.SmoothPlastic, rgb(18, 20, 28), { Name = "Slit" })
+		Kit.deco(obs, domeCf * CFrame.Angles(math.rad(4 + k * 9.5), 0, 0) * CFrame.new(0, 0, -9.35), Vector3.new(3, 1.6, 0.5), M.SmoothPlastic, rgb(18, 20, 28), { Name = "Slit" })
 	end
-	Kit.glow(obs, of * CFrame.new(0, 13.6, -7.6), Vector3.new(2.2, 4.6, 0.2), rgb(255, 196, 120), { Name = "SlitGlow", Transparency = 0.25 })
+	Kit.glow(obs, domeCf * CFrame.Angles(math.rad(20), 0, 0) * CFrame.new(0, 0, -9.75), Vector3.new(2.2, 4.6, 0.2), rgb(255, 196, 120), { Name = "SlitGlow", Transparency = 0.25 })
 	Kit.cylinder(obs, of * CFrame.new(0, 15.2, -6.4) * CFrame.Angles(math.rad(-55), 0, 0), 7, 1.3, M.Metal, rgb(236, 238, 244), { Name = "BigScope" })
 	for _, x in { -6, 0, 6 } do
 		Kit.glow(obs, of * CFrame.new(x, 3.2, -9.55) * CFrame.Angles(0, math.rad(x * 3.4), 0), Vector3.new(2.2, 2.4, 0.1), rgb(255, 206, 140), { Name = "Window", Transparency = 0.2 })
@@ -872,7 +873,7 @@ local function harbor(def: ArenaDef, set: Model)
 	local sf = facingFight(def, sc) * CFrame.Angles(0, math.rad(90), 0)
 	Kit.block(ship, sf * CFrame.new(0, 7, 0), Vector3.new(74, 14, 15), M.Metal, rgb(52, 40, 44), { Name = "Hull" })
 	Kit.block(ship, sf * CFrame.new(0, 2, 0), Vector3.new(74.2, 4, 15.2), M.Metal, rgb(150, 48, 40), { Name = "Boot" })
-	Kit.wedge(ship, sf * CFrame.new(-44, 7, 0) * CFrame.Angles(0, math.rad(-90), 0), Vector3.new(15, 14, 14), M.Metal, rgb(52, 40, 44), { Name = "Bow" })
+	Kit.wedge(ship, sf * CFrame.new(-44, 7, 0) * CFrame.Angles(0, math.rad(90), 0), Vector3.new(15, 14, 14), M.Metal, rgb(52, 40, 44), { Name = "Bow" })
 	for k = 0, 5 do
 		for lvl = 0, rng:NextInteger(1, 2) do
 			Kit.block(ship, sf * CFrame.new(-30 + k * 9.5, 15.6 + lvl * 3.4, 0), Vector3.new(9, 3.3, 13), M.Metal, colors[rng:NextInteger(1, #colors)], { Name = "DeckBox" })

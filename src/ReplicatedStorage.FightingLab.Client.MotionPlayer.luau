@@ -3432,6 +3432,9 @@ function MotionPlayer.reset(slot: number?)
 		slots[slot] = nil
 	else
 		table.clear(slots)
+	end
+	-- The freeze window belongs to the local fight (slots 1 and 2); the next fight counts its frames from 0 again.
+	if slot == nil or slot <= 2 then
 		hitWindow.start, hitWindow.stop = nil, nil
 	end
 end

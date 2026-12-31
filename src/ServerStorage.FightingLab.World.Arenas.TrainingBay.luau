@@ -89,14 +89,14 @@ local function hall(model: Model, def: Layout.ArenaDef, rng: Random): CFrame
 	local glowAnchor = Kit.deco(h, f * CFrame.new(0, deckTop + 5, -D / 2 + 3), Vector3.new(0.4, 0.4, 0.4), M.SmoothPlastic, C.lantern, { Name = "HallGlow", Transparency = 1 })
 	Kit.point(glowAnchor, Color3.fromRGB(255, 210, 150), 1.6, 26, false)
 	local function roof(y: number, w: number, d: number, rise: number)
-		Kit.wedge(h, f * CFrame.new(0, y + rise / 2, -d / 4) * CFrame.Angles(0, math.pi, 0), Vector3.new(w, rise, d / 2), M.Slate, C.roof, { Name = "Roof", CanCollide = false })
-		Kit.wedge(h, f * CFrame.new(0, y + rise / 2, d / 4), Vector3.new(w, rise, d / 2), M.Slate, C.roof, { Name = "Roof", CanCollide = false })
+		Kit.wedge(h, f * CFrame.new(0, y + rise / 2, -d / 4), Vector3.new(w, rise, d / 2), M.Slate, C.roof, { Name = "Roof", CanCollide = false })
+		Kit.wedge(h, f * CFrame.new(0, y + rise / 2, d / 4) * CFrame.Angles(0, math.pi, 0), Vector3.new(w, rise, d / 2), M.Slate, C.roof, { Name = "Roof", CanCollide = false })
 		Kit.deco(h, f * CFrame.new(0, y + rise + 0.2, 0), Vector3.new(w + 0.6, 0.5, 0.8), M.Slate, Kit.shade(C.roof, 0.8), { Name = "Ridge" })
 		Kit.deco(h, f * CFrame.new(0, y - 0.15, -d / 2 + 0.1), Vector3.new(w, 0.3, 0.4), M.Wood, C.lacquer, { Name = "Eave" })
 		Kit.deco(h, f * CFrame.new(0, y - 0.15, d / 2 - 0.1), Vector3.new(w, 0.3, 0.4), M.Wood, C.lacquer, { Name = "Eave" })
 	end
 	roof(deckTop + 10, W + 6, D + 8, 4.5)
-	Kit.block(h, f * CFrame.new(0, deckTop + 15.5, 0), Vector3.new(W * 0.5, 2.4, D * 0.5), M.Wood, C.post, { Name = "Loft", CanCollide = false })
+	Kit.block(h, f * CFrame.new(0, deckTop + 14.75, 0), Vector3.new(W * 0.5, 3.9, D * 0.5), M.Wood, C.post, { Name = "Loft", CanCollide = false })
 	roof(deckTop + 16.8, W * 0.62, D * 0.7, 3.4)
 	-- banners on the front posts
 	local words = { "FOCUS", "BALANCE", "SPIRIT", "RESOLVE" }

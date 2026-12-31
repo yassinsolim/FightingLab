@@ -43,7 +43,7 @@ return function(t)
 		PracticeTools = { "inputRows", "readout", "formatValue", "comboTrialModule", "mount" },
 		-- Round 5: the custom prompt style + world prompt set, split out of LobbyUI (re-exported there).
 		LobbyPrompts = { "worldPrompts" },
-		UIHelpers = { "holdPlayerList", "attributes", "isAttack" },
+		UIHelpers = { "holdPlayerList", "setPlayerList", "attributes", "isAttack" },
 		StationBoards = { "viewModel", "build", "render", "buildPadTag", "renderPadTag", "bind", "start" },
 		Leaderboard = { "sortEntries", "entryFor", "collect", "build", "render", "start" },
 		FighterSelect = { "mount", "acquireModel", "newViewport", "frame", "templatesReady", "awaitTemplates", "gatePreview" },

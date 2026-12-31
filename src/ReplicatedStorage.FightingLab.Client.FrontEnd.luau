@@ -179,9 +179,7 @@ function DevMock.start(cx: Ctx): any
 	local function setSession(state: string, info: any?)
 		session._state = state; session._info = info
 		-- Like FightSession: Roblox's player list only shows in the lobby (unless an overlay holds it hidden).
-		if not UIHelpers.playerListHeld() then
-			pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, state == "Lobby" or state == "Results") end)
-		end
+		UIHelpers.setPlayerList(state == "Lobby" or state == "Results")
 		changed:Fire(state, info)
 	end
 	function session.state(): string return session._state end

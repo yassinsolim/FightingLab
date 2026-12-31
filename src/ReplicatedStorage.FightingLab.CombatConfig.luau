@@ -95,6 +95,11 @@ local Config = {
 	-- unscaled); later hits use ComboScaleMin.
 	ComboScale = { [4] = 0.85, [5] = 0.75, [6] = 0.65 },
 	ComboScaleMin = 0.6,
+	-- Hit colour per move tier (any other tier: Heavy).
+	TierColors = {
+		Light = Color3.fromRGB(80, 220, 255), Medium = Color3.fromRGB(110, 230, 155),
+		Heavy = Color3.fromRGB(255, 160, 60), Launch = Color3.fromRGB(255, 210, 85),
+	} :: { [string]: Color3 },
 	DummyModes = { "Stand", "Guard", "Fight" },
 	DefaultP1 = "Kael",
 	DefaultP2 = "Sierra",
@@ -108,7 +113,7 @@ local function cloneMove(id: string, key: string): { [string]: any }
 	copy.stun = if typeof(source.onHit) == "number" then (source.onHit :: number) + activeRecovery else Config.LandingFrames + Config.GetupFrames
 	copy.blockStun = (source.onBlock or 0) + activeRecovery
 	copy.launch = source.onHit == "LAUNCH"
-	copy.color = if source.tier == "Light" then Color3.fromRGB(80, 220, 255) elseif source.tier == "Medium" then Color3.fromRGB(110, 230, 155) elseif source.tier == "Launch" then Color3.fromRGB(255, 210, 85) else Color3.fromRGB(255, 160, 60)
+	copy.color = Config.TierColors[source.tier] or Config.TierColors.Heavy
 	copy.label = source.name
 	return copy
 end

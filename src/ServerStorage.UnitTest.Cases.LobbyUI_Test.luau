@@ -517,6 +517,8 @@ return function(t: Runner.T)
 			t.expect.equal(m.ctl.menuPage(), "Fighters")
 			local menuGui = m.holder:FindFirstChild("FightingLabLobbyMenu") :: any
 			t.expect.truthy(menuGui and menuGui.Enabled)
+			local shown = menuGui:FindFirstChild("Tagline", true) :: TextLabel?
+			t.expect.equal(shown and shown.Text, Roster.get("Goran").tagline, "the Fighters page opens on the player's own fighter")
 			local nav = menuGui.Stage.Body.Nav
 			for _, id in LobbyUI.MENU_PAGES do t.expect.truthy(nav:FindFirstChild("Nav_" .. id) ~= nil, "nav item " .. id) end
 			t.expect.truthy(m.ctl.handleKey(Enum.KeyCode.Down))

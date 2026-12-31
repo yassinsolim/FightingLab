@@ -41,13 +41,15 @@ end
 
 function M.registerCombo(state: ComboState, event: any, now: number): ComboState
 	local nextState: ComboState = table.clone(state)
-	if event.kind == "Hit" and (event.combo or 0) >= 2 then
+	-- A strike that ends the round is a KO event; it still counts. (The Ultimate's closing KO deals no damage of its own.)
+	local hit = event.kind == "Hit" or (event.kind == "KO" and (event.damage or 0) > 0)
+	if hit and (event.combo or 0) >= 2 then
 		nextState.attacker = event.attacker or state.attacker
 		nextState.hits = event.combo
 		nextState.damage += event.damage or 0
 		nextState.shown = true
 		nextState.expiresAt = now + 1.35
-	elseif event.kind == "Hit" then
+	elseif hit then
 		nextState.attacker = event.attacker or state.attacker
 		nextState.hits = 1
 		nextState.damage = event.damage or 0
@@ -751,11 +753,18 @@ function M.inputDevice(): string
 end
 
 -- Roblox's player list sits top right over full-screen overlays (and Tab, the menu key, also toggles it): the lobby
--- menu and the fighter select hold it hidden while open. Holds nest; the last release restores the saved state, or
--- `restoreTo` when the caller knows better (FightSession turns the list off in fights and practice, on in the lobby).
+-- menu and the fighter select hold it hidden while open. Holds nest; the last release shows it again if it is wanted
+-- (setPlayerList: FightSession wants it in the lobby, not in fights and practice).
 local playerListHolds = 0
 local playerListSaved: boolean? = nil
-function M.holdPlayerList(on: boolean, restoreTo: boolean?)
+function M.setPlayerList(on: boolean)
+	if playerListHolds > 0 then
+		playerListSaved = on
+		return
+	end
+	pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, on) end)
+end
+function M.holdPlayerList(on: boolean)
 	if not RunService:IsClient() then return end
 	local StarterGui = game:GetService("StarterGui")
 	if on then
@@ -769,13 +778,12 @@ function M.holdPlayerList(on: boolean, restoreTo: boolean?)
 	elseif playerListHolds > 0 then
 		playerListHolds -= 1
 		if playerListHolds == 0 then
-			local saved = if restoreTo ~= nil then restoreTo else playerListSaved
+			local saved = playerListSaved
 			playerListSaved = nil
-			if saved ~= nil then pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, saved) end) end
+			if saved ~= nil then M.setPlayerList(saved) end
 		end
 	end
 end
-function M.playerListHeld(): boolean return playerListHolds > 0 end
 
 local FACE_COLORS: { [string]: Color3 } = {
 	A = Color3.fromRGB(96, 214, 108), B = Color3.fromRGB(255, 90, 82), X = Color3.fromRGB(78, 156, 255), Y = Color3.fromRGB(255, 206, 64),

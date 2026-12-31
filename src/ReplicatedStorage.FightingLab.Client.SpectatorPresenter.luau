@@ -171,8 +171,16 @@ local function poseMatch(w: Watched, now: number, dt: number)
 	local views = {}
 	for i = 1, 2 do views[i] = RenderBuffer.sampleAt(w.buffer, i, renderT) end
 	if not views[1] or not views[2] then return end
-	-- Each fighter aims at the other, so both views carry their aim heights before either is sampled.
-	for i = 1, 2 do (views[i] :: any).aimHeights = w.aims[i] end
+	-- Each fighter aims at the other, so both views carry their body data before either is sampled.
+	for i = 1, 2 do
+		local view, rig = views[i] :: any, w.rigs[i]
+		view.characterId = w.ids[i]
+		view.aimHeights = w.aims[i]
+		if rig then
+			view.rootHeight = rig.rootHeight
+			view.legLength = rig.legLength
+		end
+	end
 	for i = 1, 2 do
 		local rig, root, view = w.rigs[i], w.roots[i], views[i] :: any
 		if rig and root then
@@ -183,9 +191,6 @@ local function poseMatch(w: Watched, now: number, dt: number)
 				winner = if entry.winner == 1 then w.slotBase elseif entry.winner == 2 then w.slotBase + 1 else 0,
 				fighters = { views[3 - i], views[i] },
 			}
-			view.characterId = w.ids[i]
-			view.rootHeight = rig.rootHeight
-			view.legLength = rig.legLength
 			local ok, pose = pcall(MotionPlayer.sample, Config, view, frame, slot)
 			if ok then
 				root.CFrame = rootCFrame(view.pos, view.facing, rig.rootHeight, pose.rootOffset, w.origin)

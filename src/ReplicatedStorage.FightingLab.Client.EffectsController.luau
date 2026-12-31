@@ -226,8 +226,10 @@ end
 
 local function eventColor(e: CombatEvent): Color3
 	local c = ctx
-	if c and e.move and c.config.Moves[e.move] then
-		return c.config.Moves[e.move].color
+	-- The tier travels with the event: fighters share move keys (LegKick, SpinBackfist) whose tiers differ.
+	local color = if c and e.move then c.config.TierColors[tostring(e.tier)] else nil
+	if color then
+		return color
 	end
 	local spec = TierSpec[tostring(e.tier or "Light")]
 	return if spec then spec.color else Color3.fromRGB(255, 255, 255)
@@ -554,6 +556,7 @@ local function surgeBurst(i: number)
 	local a = auraFor(i)
 	local c = ctx
 	if not a or not c then return end
+	setAuraColor(a, lastIds[i])
 	local part = root(i)
 	if part then a.base.CFrame = CFrame.new(Vector3.new(part.Position.X, origin.Y + 0.08, part.Position.Z)) end
 	a.burstRing:Emit(3)
@@ -574,6 +577,7 @@ local function ultStartBurst(i: number)
 	local a = auraFor(i)
 	local c = ctx
 	if not a or not c then return end
+	setAuraColor(a, lastIds[i])
 	local part = root(i)
 	if part then a.base.CFrame = CFrame.new(Vector3.new(part.Position.X, origin.Y + 0.08, part.Position.Z)) end
 	-- Gather on a sphere around the chest (the emitter's sphere is its part: resized for the burst, then restored).
@@ -728,26 +732,31 @@ local function ensureTrail(i: number, limb: string): TrailRecord?
 	return record
 end
 
+-- Only the limb of a fighter's current move draws a trail, and only around its active frames in a running round.
 local function updateTrails(f: RenderFrame)
 	local c = ctx
 	if not c then return end
 	for i = 1, 2 do
 		local r = f.fighters[i]
-		if not r or not r.move then continue end
-		local move = c.config.Moves[r.move]
-		if not move then continue end
-		local tr = ensureTrail(i, move.limb)
-		if tr then
-			local activeWindow = r.moveFrame >= math.max(1, move.startup - 2) and r.moveFrame <= move.startup + move.active + 1
-			local tierSpec = TierSpec[tostring(move.tier or "Light")] or TierSpec.Light
-			tr.trail.Color = ColorSequence.new(tierSpec.color)
-			tr.trail.Enabled = activeWindow
+		local activeKey: string? = nil
+		if r and r.move then
+			-- Fighters share move keys with their own frame data; Config.Moves only holds the first fighter's.
+			local move = Roster.get(r.characterId).moves[r.move] or c.config.Moves[r.move]
+			local tr = if move then ensureTrail(i, move.limb) else nil
+			if tr then
+				local tierSpec = TierSpec[tostring(move.tier or "Light")] or TierSpec.Light
+				tr.trail.Color = ColorSequence.new(tierSpec.color)
+				if f.phase == "Fight" and r.moveFrame >= math.max(1, move.startup - 2) and r.moveFrame <= move.startup + move.active + 1 then
+					activeKey = trailKey(i, move.limb)
+				end
+			end
 		end
-	end
-	for key, record in trails do
-		local fighterId = tonumber(string.match(key, "^(%d):"))
-		local r = if fighterId then f.fighters[fighterId] else nil
-		if not r or not r.move then record.trail.Enabled = false end
+		local prefix = trailKey(i, "")
+		for key, record in trails do
+			if string.sub(key, 1, #prefix) == prefix then
+				record.trail.Enabled = key == activeKey
+			end
+		end
 	end
 end
 
@@ -773,9 +782,10 @@ end
 function M.update(f: RenderFrame)
 	local start = os.clock()
 	if typeof(f.origin) == "Vector3" then origin = f.origin end
+	-- The rings run on this clock (emitImpact), not on f.now, which is server time.
+	local now = os.clock()
 	for _, rig in pool do
 		if rig.activeRingUntil > 0 then
-			local now = f.now
 			if now >= rig.activeRingUntil then
 				rig.ring.Transparency = 1
 				rig.activeRingUntil = 0
