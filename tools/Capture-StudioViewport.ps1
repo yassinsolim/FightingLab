@@ -79,7 +79,11 @@ public static class StudioShot {
 }
 '@
 
-$full = [System.IO.Path]::GetFullPath($PlacePath)
+# .NET resolves relative paths against the process directory, not the PowerShell location.
+$paths = $ExecutionContext.SessionState.Path
+$OutPath = $paths.GetUnresolvedProviderPathFromPSPath($OutPath)
+$CalibrationFile = $paths.GetUnresolvedProviderPathFromPSPath($CalibrationFile)
+$full = $paths.GetUnresolvedProviderPathFromPSPath($PlacePath)
 $studio = Get-Process | Where-Object { $_.ProcessName -eq 'RobloxStudioBeta' -and $_.MainWindowTitle -eq "$full - Roblox Studio" } | Select-Object -First 1
 if (-not $studio) { throw "No Studio window titled '$full - Roblox Studio'" }
 $hwnd = $studio.MainWindowHandle

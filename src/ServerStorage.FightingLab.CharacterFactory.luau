@@ -405,9 +405,13 @@ local function addGear(model: Model, gear: { GearSpec }?): { number }
 	return skipped
 end
 
+-- hideHands hides the open hands inside the gloves or fists. A hand whose glove was skipped (catalog outage) stays
+-- visible: an empty wrist is worse than a bare hand.
 local function applyHandVisibility(model: Model, hideHands: boolean?)
-	for _, name in { "LeftHand", "RightHand" } do
-		findPart(model, name).Transparency = if hideHands then 1 else 0
+	for _, side in { "Left", "Right" } do
+		local hand = findPart(model, side .. "Hand")
+		local covered = hand:GetAttribute(HIDDEN_ATTRIBUTE) == true or hand:FindFirstChild(side .. "Fist") ~= nil
+		hand.Transparency = if hideHands and covered then 1 else 0
 	end
 end
 

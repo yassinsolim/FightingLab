@@ -128,7 +128,8 @@ function Props.bench(parent: Instance, cf: CFrame, woodColor: Color3?): Model
 	local m = Kit.model(parent, "Bench")
 	local wood = woodColor or P.woodLight
 	Kit.block(m, cf * CFrame.new(0, 1.55, 0), Vector3.new(5.6, 0.25, 1.6), M.WoodPlanks, wood)
-	Kit.deco(m, cf * CFrame.new(0, 2.6, 0.75) * CFrame.Angles(math.rad(-12), 0, 0), Vector3.new(5.6, 1.2, 0.2), M.WoodPlanks, wood)
+	-- the backrest leans away from the sitter (+Z)
+	Kit.deco(m, cf * CFrame.new(0, 2.6, 0.75) * CFrame.Angles(math.rad(12), 0, 0), Vector3.new(5.6, 1.2, 0.2), M.WoodPlanks, wood, { Name = "Backrest" })
 	for _, x in { -2.4, 2.4 } do
 		Kit.deco(m, cf * CFrame.new(x, 0.75, 0.05), Vector3.new(0.3, 1.5, 1.5), M.Metal, P.ironDark)
 		Kit.deco(m, cf * CFrame.new(x, 2.4, 0.78), Vector3.new(0.25, 1.8, 0.2), M.Metal, P.ironDark)

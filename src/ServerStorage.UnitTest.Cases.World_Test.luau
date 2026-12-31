@@ -1020,6 +1020,25 @@ return function(t)
 		expect.truthy(labels > 20, "world has signage")
 	end)
 
+	t.test("the Jungle Ruins glyph tiles stand proud of their frieze", function()
+		local ruins = (world() :: Instance):FindFirstChild("Ruins", true) :: Instance
+		local friezes: { BasePart }, glyphs: { BasePart } = {}, {}
+		for _, d in ruins:GetDescendants() do
+			if d:IsA("BasePart") and d.Name == "Frieze" then table.insert(friezes, d) end
+			if d:IsA("BasePart") and d.Name == "Glyph" then table.insert(glyphs, d) end
+		end
+		expect.truthy(#glyphs > 0, "glyphs are built")
+		for _, glyph in glyphs do
+			local out = -math.huge
+			for _, frieze in friezes do
+				local p = frieze.CFrame:PointToObjectSpace(glyph.CFrame.Position)
+				-- a frieze looks outward: its outer face is at -Z
+				if p.Magnitude < 0.5 then out = (glyph.Size.Z / 2 - p.Z) - frieze.Size.Z / 2 end
+			end
+			expect.truthy(out > 0.01, string.format("glyph face %.3f studs outside its frieze", out))
+		end
+	end)
+
 	t.test("pad light columns stay off for busy arenas, occupied pads and nearby cameras", function()
 		local LobbyAmbience = require(ReplicatedStorage.FightingLab.Client.LobbyAmbience)
 		expect.truthy(LobbyAmbience.columnVisible(nil, false, 60, 0), "free pad seen from afar (no station yet)")

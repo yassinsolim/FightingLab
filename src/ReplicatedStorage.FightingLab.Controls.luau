@@ -36,6 +36,12 @@ Controls.buttons = { lp = "LeadPunch", rp = "RearPunch", lk = "LeadKick", rk = "
 Controls.tapMs = 150
 Controls.stickThreshold = 0.5
 Controls.stickRelease = 0.35
+-- The held direction of one stick axis (-1 / 0 / 1): it starts past `press` and ends as soon as the stick no longer
+-- points `stickRelease` that way, so crossing to the other side never keeps the old direction held.
+function Controls.stickAxis(current: number, value: number, press: number): number
+	if value > press then return 1 elseif value < -press then return -1 end
+	return if value * current < Controls.stickRelease then 0 else current
+end
 
 -- Plain-language names of every action (legends, tutorials).
 Controls.actionText = {
@@ -145,15 +151,13 @@ local function trim(s: string): string return (string.gsub(s, "^%s*(.-)%s*$", "%
 function Controls.formatMoveInput(input: string, device: string?): string
 	local dev = normDevice(device)
 	local parts = {}
-	for part in string.gmatch(input, "[^,]+") do
+	-- "f,f+" is one dash (a double tap), not two inputs of a string.
+	for part in string.gmatch((string.gsub(input, "f,f%+", "dash+")), "[^,]+") do
 		local tokens = {}
 		local text = trim(part)
 		if string.sub(text, 1, 5) == "dash+" then
 			table.insert(tokens, Controls.label("fight", "dash", dev))
 			text = string.sub(text, 6)
-		elseif string.sub(text, 1, 4) == "f,f+" then
-			table.insert(tokens, Controls.label("fight", "dash", dev))
-			text = string.sub(text, 5)
 		end
 		for token in string.gmatch(text, "[^+]+") do
 			local t = trim(token)

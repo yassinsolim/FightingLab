@@ -51,8 +51,16 @@ local function sideView(attrs: { [string]: any }, slot: number, state: string, w
 	}
 end
 
--- Pure view model for one station (also used by tests and the pad tags).
-function StationBoards.viewModel(attrs: { [string]: any }, now: number): View
+-- The interact action as this device shows it: "press E", "press X" or, without keys, "tap the prompt".
+local function interactText(device: string?): string
+	if device == "touch" then return "tap the prompt" end
+	local key = UIHelpers.keyLabel("lobby", "interact", device)
+	return "press " .. (if key ~= "" then key else "E")
+end
+
+-- Pure view model for one station (also used by tests and the pad tags). `device`: UIHelpers.inputDevice(), keyboard by
+-- default.
+function StationBoards.viewModel(attrs: { [string]: any }, now: number, device: string?): View
 	local kind = str(attrs.Kind, "Duel")
 	local state = str(attrs.State, "Open")
 	local title = string.upper(str(attrs.DisplayName, str(attrs.ArenaId, "Arena")))
@@ -71,7 +79,7 @@ function StationBoards.viewModel(attrs: { [string]: any }, now: number): View
 		local users = {}
 		if p1.occupied then table.insert(users, p1.name) end
 		if p2.occupied then table.insert(users, p2.name) end
-		view.footer = if #users > 0 and state ~= "Open" then "In use by " .. table.concat(users, " & ") else "Step on a pad and press " .. (UIHelpers.keyLabel("lobby", "interact") ~= "" and UIHelpers.keyLabel("lobby", "interact") or "E") .. ": training, lessons or a CPU match"
+		view.footer = if #users > 0 and state ~= "Open" then "In use by " .. table.concat(users, " & ") else "Step on a pad and " .. interactText(device) .. ": training, lessons or a CPU match"
 		return view
 	end
 	if state == "Waiting" then
@@ -231,7 +239,9 @@ function StationBoards.render(board: Board, view: View)
 				UIHelpers.tween(refs.fill, 0.2, { Size = target })
 			end
 		else
-			board.lastHealth[slot] = 1
+			-- Not 1: a health tween may still be running (a fight that ended early), and the next fight's first value,
+			-- full health included, must replace it.
+			board.lastHealth[slot] = -1
 			refs.fill.Size = UDim2.fromScale(1, 1)
 		end
 	end
@@ -283,12 +293,11 @@ function StationBoards.buildPadTag(pad: BasePart, slot: number, parent: Instance
 	return { gui = gui, chip = chip, chipText = chipText, name = name, sub = sub, slot = slot, mode = practiceMode }
 end
 
-function StationBoards.renderPadTag(tag: PadTag, view: View)
+function StationBoards.renderPadTag(tag: PadTag, view: View, device: string?)
 	if tag.mode then
 		tag.chipText.Text = if tag.mode == "Cpu" then "CPU" else "DOJO"
 		tag.name.Text = if tag.mode == "Cpu" then "VERSUS CPU" else "TRAINING"
-		local key = UIHelpers.keyLabel("lobby", "interact")
-		tag.sub.Text = "STEP IN · PRESS " .. (if key ~= "" then key else "E")
+		tag.sub.Text = "STEP IN · " .. string.upper(interactText(device))
 		return
 	end
 	local side = if tag.slot == 1 then view.p1 else view.p2
@@ -366,11 +375,12 @@ function StationBoards.bind(arena: Instance, station: Instance?, tagParent: Inst
 			paintTags()
 		end,
 		refresh = function(at: number?)
-			local view = StationBoards.viewModel(arenaAttributes(arena, station), at or now())
+			local device = UIHelpers.inputDevice()
+			local view = StationBoards.viewModel(arenaAttributes(arena, station), at or now(), device)
 			binding.view = view
 			binding.dirty = false
 			StationBoards.render(board, view)
-			for _, tag in tags do StationBoards.renderPadTag(tag, view) end
+			for _, tag in tags do StationBoards.renderPadTag(tag, view, device) end
 		end,
 		destroy = function()
 			if binding.hidden then binding.setHidden(false) end
@@ -449,12 +459,19 @@ function StationBoards.start(options: StartOptions): Controller
 	end
 
 	local accumulator, rescan = 0, 0
+	local device = UIHelpers.inputDevice()
 	table.insert(conns, RunService.Heartbeat:Connect(function(dt)
 		accumulator += dt; rescan += dt
 		if rescan >= 1 then rescan = 0; scan() end
 		if accumulator < 0.1 then return end
 		accumulator = 0
 		local now = serverNow()
+		-- The dojo names the interact key of the device in use.
+		local current = UIHelpers.inputDevice()
+		if current ~= device then
+			device = current
+			for _, binding in bindings do binding.dirty = true end
+		end
 		for _, binding in bindings do
 			local view = binding.view
 			if binding.dirty or (view and view.state == "Countdown") then binding.refresh(now) end

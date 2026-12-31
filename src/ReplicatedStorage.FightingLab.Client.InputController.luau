@@ -249,16 +249,14 @@ end
 -- Devices ----------------------------------------------------------------------------------------------------------
 
 local function onStick(position: Vector3)
-	local hi, lo = Controls.stickThreshold, Controls.stickRelease
-	local x = stickState.x
-	if position.X > hi then x = 1 elseif position.X < -hi then x = -1 elseif math.abs(position.X) < lo then x = 0 end
+	local press = Controls.stickThreshold
+	local x = Controls.stickAxis(stickState.x, position.X, press)
 	if x ~= stickState.x then
 		stickState.x = x
 		setHold("fwd", "Thumbstick", x == 1)
 		setHold("back", "Thumbstick", x == -1)
 	end
-	local y = stickState.y
-	if position.Y > hi + 0.1 then y = 1 elseif position.Y < -(hi + 0.1) then y = -1 elseif math.abs(position.Y) < lo then y = 0 end
+	local y = Controls.stickAxis(stickState.y, position.Y, press + 0.1)
 	if y ~= stickState.y then
 		local before = stickState.y
 		stickState.y = y

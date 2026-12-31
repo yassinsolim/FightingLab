@@ -154,9 +154,10 @@ local function stall(parent: Instance, cf: CFrame, sign: string, stripe: Color3,
 	Kit.block(st, cf * CFrame.new(0, 0.15, 0.5), Vector3.new(9, 0.3, 6), M.WoodPlanks, Props.palette.woodDark)
 	Kit.block(st, cf * CFrame.new(0, 1.7, -1.8), Vector3.new(8, 3.4, 1.4), M.WoodPlanks, Props.palette.woodLight, { Name = "Counter" })
 	Kit.deco(st, cf * CFrame.new(0, 3.45, -1.8), Vector3.new(8.4, 0.15, 1.8), M.Wood, Props.palette.woodDark)
+	-- posts end just under the awning, which rises toward the front (-Z) and carries the sign there
 	for _, x in { -4, 4 } do
-		Kit.block(st, cf * CFrame.new(x, 4, 2.6), Vector3.new(0.4, 8, 0.4), M.Wood, Props.palette.woodDark, { Name = "Post" })
-		Kit.deco(st, cf * CFrame.new(x, 3.4, -2.2), Vector3.new(0.35, 6.8, 0.35), M.Wood, Props.palette.woodDark)
+		Kit.block(st, cf * CFrame.new(x, 3.3, 2.6), Vector3.new(0.4, 6.6, 0.4), M.Wood, Props.palette.woodDark, { Name = "Post" })
+		Kit.deco(st, cf * CFrame.new(x, 3.9, -2.2), Vector3.new(0.35, 7.8, 0.35), M.Wood, Props.palette.woodDark, { Name = "Post" })
 	end
 	for k = 0, 6 do
 		local x = -3.9 + k * 1.3

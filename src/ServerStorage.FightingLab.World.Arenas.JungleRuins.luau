@@ -60,7 +60,8 @@ local function temple(model: Model, def: Layout.ArenaDef, rng: Random)
 		local cf = CFrame.lookAt(Vector3.new(p.X, 1.2, p.Z), Vector3.new(p.X, 1.2, p.Z) + d)
 		Kit.deco(ruins, cf, Vector3.new(5.2, 0.9, 0.2), M.Limestone, C.stoneDark, { Name = "Frieze" })
 		if (a // 16) % 2 == 0 then
-			Kit.glow(ruins, cf * CFrame.new(0, 0, 0.12), Vector3.new(0.7, 0.5, 0.06), C.green, { Name = "Glyph", Transparency = 0.15 })
+			-- (cf looks outward, so the outer face of the frieze is at -Z)
+			Kit.glow(ruins, cf * CFrame.new(0, 0, -0.12), Vector3.new(0.7, 0.5, 0.06), C.green, { Name = "Glyph", Transparency = 0.15 })
 		end
 	end
 	-- moss creeping over the rim and the wall foot

@@ -37,12 +37,13 @@ def main():
                 continue
             if len(idxs) > 1:
                 raise SystemExit(f"ambiguous script path {path}")
-            source = decode_source(text, it["src"])
+            # src/ is LF (.gitattributes); a script pasted into Studio can carry CRLF.
+            source = decode_source(text, it["src"]).replace("\r\n", "\n")
             with open(os.path.join(a.out, path + ".luau"), "w", encoding="utf-8", newline="") as fh:
                 fh.write(source)
             classes[path] = it["cls"]
             count += 1
-    with open(os.path.join(a.out, "_classes.json"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(a.out, "_classes.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(classes, fh, indent=1, sort_keys=True)
     print(f"exported {count} scripts to {a.out}")
 

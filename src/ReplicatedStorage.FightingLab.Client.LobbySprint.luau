@@ -69,6 +69,9 @@ function LobbySprint.new(env: Env): Controller
 	local wroteSpeed: number? = nil
 	local baseFov: number? = nil
 	local wroteFov: number? = nil
+	-- The last boost this controller took back, and the FOV it went back to (see healFov).
+	local endedFov: number? = nil
+	local endedBase: number? = nil
 	local listeners: { (boolean) -> () } = {}
 	local controller: Controller
 
@@ -108,13 +111,22 @@ function LobbySprint.new(env: Env): Controller
 		local cam = camera()
 		if not cam then return end
 		if value == nil then
-			if wroteFov ~= nil and baseFov ~= nil then cam.FieldOfView = baseFov end
+			if wroteFov ~= nil and baseFov ~= nil then
+				cam.FieldOfView = baseFov
+				endedFov, endedBase = wroteFov, baseFov
+			end
 			wroteFov, baseFov = nil, nil
 			return
 		end
 		if cam.CameraType ~= Enum.CameraType.Custom then return end
 		cam.FieldOfView = value
 		wroteFov = value
+	end
+	-- A fight or practice that starts mid-sprint saves the boosted FOV before the next step cancels the sprint, and puts
+	-- it back when it ends: undo that, or every such fight would add another boost.
+	local function healFov(cam: Camera)
+		if endedFov == nil or endedBase == nil or cam.CameraType ~= Enum.CameraType.Custom then return end
+		if math.abs(cam.FieldOfView - endedFov) < 1e-3 then cam.FieldOfView = endedBase end
 	end
 	-- Instant stop (overlays, fights): speed and FOV snap back so nothing captures the boosted values.
 	local function cancel()
@@ -171,8 +183,12 @@ function LobbySprint.new(env: Env): Controller
 			if cam then
 				if alpha <= 0 then
 					applyFov(nil)
+					healFov(cam)
 				else
-					if baseFov == nil then baseFov = cam.FieldOfView end
+					if baseFov == nil then
+						healFov(cam)
+						baseFov = cam.FieldOfView
+					end
 					applyFov(LobbySprint.fovFor(baseFov :: number, alpha))
 				end
 			end
